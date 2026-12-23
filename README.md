@@ -215,15 +215,15 @@ five-field struct.
 ```bash
 make test      # Run the tests of each package under pkg/ with the race detector
 make bench     # Run benchmarks
-make coverage  # Print total test coverage for each package under pkg/
-make lint      # Run golangci-lint and actionlint
+make coverage  # Run the tests with the 95% coverage minimum, then again in FIPS mode
+make lint      # Run gofmt, go vet, golangci-lint and actionlint
 make ci-local  # Run most CI checks with local tools (not the FIPS job)
 ```
 
-`make test` and `make coverage` do not test the root package or `internal/`;
-`go test ./...` tests every package. `make coverage` hides the test output and
-enforces no minimum. `make test-coverage` runs the `make test` tests and fails
-if their combined coverage is below 95%.
+`make test` does not test the root package, `internal/` or `scripts/`;
+`go test ./...` tests every package. `make test-coverage` runs the `make test`
+tests and fails if their combined coverage is below 95%. `make coverage` adds a
+run of every package in FIPS mode.
 
 `make help` lists the main targets.
 
