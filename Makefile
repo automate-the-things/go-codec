@@ -1,6 +1,11 @@
 # Makefile for go-codec; every package under pkg/ is discovered automatically.
 
 # No codec build tags: importing a codec package registers it, so every target builds without -tags.
+# CI may pass extra tags: make build GO_BUILD_TAGS=a,b adds -tags=a,b to the go commands.
+GO_BUILD_TAGS ?=
+comma := ,
+GO_TAGS_FLAG = $(if $(GO_BUILD_TAGS), -tags=$(GO_BUILD_TAGS))
+GO_INTEGRATION_TAGS = integration$(if $(GO_BUILD_TAGS),$(comma)$(GO_BUILD_TAGS))
 
 # ==============================================================================
 # Package Discovery
@@ -43,7 +48,7 @@ test: $(TEST_TARGETS)
 .PHONY: $(TEST_TARGETS)
 $(TEST_TARGETS): test-%:
 	@echo "Running tests for $*..."
-	@go test -v -race -coverprofile=coverage-$*.out ./pkg/$*
+	@go test$(GO_TAGS_FLAG) -v -race -coverprofile=coverage-$*.out ./pkg/$*
 
 # ==============================================================================
 # Integration Test Targets (Template-based)
@@ -59,7 +64,7 @@ integration-test: $(INTEGRATION_TEST_TARGETS)
 .PHONY: $(INTEGRATION_TEST_TARGETS)
 $(INTEGRATION_TEST_TARGETS): integration-test-%:
 	@echo "Running integration tests for $*..."
-	@go test -v -race -tags=integration -coverprofile=coverage-integration-$*.out ./pkg/$* 2>/dev/null || echo "No integration tests for $*"
+	@go test -v -race -tags=$(GO_INTEGRATION_TAGS) -coverprofile=coverage-integration-$*.out ./pkg/$* 2>/dev/null || echo "No integration tests for $*"
 
 # ==============================================================================
 # Coverage Targets (Template-based)
@@ -279,7 +284,7 @@ fmt:
 .PHONY: vet
 vet:
 	@echo "Running go vet..."
-	@go vet ./...
+	@go vet$(GO_TAGS_FLAG) ./...
 
 # ==============================================================================
 # Build Targets
@@ -289,10 +294,10 @@ vet:
 .PHONY: build
 build:
 	@echo "Building all packages..."
-	@go build ./...
+	@go build$(GO_TAGS_FLAG) ./...
 	@echo "Building examples..."
-	@go build -o /tmp/codec-example ./examples/main.go
-	@go build -o /tmp/codec-protobuf-example ./examples/protobuf/...
+	@go build$(GO_TAGS_FLAG) -o /tmp/codec-example ./examples/main.go
+	@go build$(GO_TAGS_FLAG) -o /tmp/codec-protobuf-example ./examples/protobuf/...
 
 # ==============================================================================
 # Examples Targets

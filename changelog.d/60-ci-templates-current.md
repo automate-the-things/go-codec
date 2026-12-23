@@ -1,0 +1,2 @@
+- build: Go 1.27.5 in `go.mod` and the Dockerfile, which fixes GO-2026-7038 (`encoding/json`) (#60)
+- build: `GO_BUILD_TAGS` adds build tags to the `build`, `vet`, `test-*` and `integration-test-*` targets (#60)
