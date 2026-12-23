@@ -98,7 +98,7 @@ type Message struct {
 
 ## Performance
 
-Sample figures; run `make bench-cbor` for your hardware.
+Sample figures, first published in December 2025; run `make bench-cbor` for your hardware.
 
 | Operation | Time | Memory | Allocs |
 |-----------|------|--------|--------|
