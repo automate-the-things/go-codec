@@ -63,7 +63,7 @@ loop example are in [buffer reuse](../codec-interface/user.md#buffer-reuse).
 
 ## Performance
 
-Sample figures; run `make bench-msgpack` for your hardware.
+Sample figures, first published in December 2025; run `make bench-msgpack` for your hardware.
 
 | Operation | Time | Memory | Allocs |
 |-----------|------|--------|--------|
