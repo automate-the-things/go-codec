@@ -11,7 +11,7 @@ Protocol Buffers (protobuf) is Google's binary serialization format.
 import "github.com/jeremyhahn/go-codec/pkg/protobuf"
 ```
 
-Importing the package [registers](../codec-interface/user.md#registration) `codec.ProtoBuf`.
+Importing the package [registers](../codec-registry/user.md) `codec.ProtoBuf`.
 
 ## Usage
 
@@ -54,8 +54,11 @@ err = c.Unmarshal(data, &result)
 ```
 
 `Unmarshal` and `Decode` do not allocate the message, so a nil `*User` is not a
-valid destination: both methods panic. Both clear the message before they fill it. `Decode` reads
-until EOF. See [stream behavior](../codec-interface/user.md#stream-behavior).
+valid destination: both methods panic. Both clear the message before they fill
+it. A nil message encodes as empty output, without an error.
+
+`Decode` reads until EOF. Protobuf data has no end marker, so several messages
+written one after another decode as one merged message, without an error. See [stream behavior](../codec-interface/user.md#stream-behavior).
 
 `T` must satisfy `protobuf.ProtoMessage`, a constraint that embeds
 `proto.Message`.
@@ -64,7 +67,8 @@ until EOF. See [stream behavior](../codec-interface/user.md#stream-behavior).
 
 `factory.NewProtoBuf[*User]()` (`pkg/factory/factory.go:60`) returns the same
 codec as `(codec.Codec[*User], error)`. The error is always nil.
-`factory.New` rejects `codec.ProtoBuf` with an error; use `NewProtoBuf`.
+`factory.New` rejects `codec.ProtoBuf` with an error; use `NewProtoBuf`. See the
+[factory guide](../codec-factory/user.md).
 
 A runnable program is in [`examples/protobuf`](../../examples/protobuf/main.go).
 

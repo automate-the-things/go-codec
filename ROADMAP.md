@@ -29,11 +29,11 @@ Gives every consuming project consistent encoding with no in-house dependencies.
 - **codec-registry** — runtime codec discovery — [1.3.0](CHANGELOG.md#130---2025-01-10) — done
 - **codec-registry** — importing a codec package registers it — [1.5.0-alpha](CHANGELOG.md#150-alpha---2026-10-09) — done
 - **docs-index-and-banners** — docs carry an index, status banners and stamps — [#34](../../issues/34) — done
+- **docs-match-main** — the documentation describes what main does today — [#65](../../issues/65) — done
 
 ## Now
 
 - **release-readiness** — the repository is ready for public release — [#27](../../issues/27) — in review
-- **docs-match-main** — the documentation describes what main does today — [#65](../../issues/65) — open
 
 ## Next
 

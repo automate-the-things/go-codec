@@ -139,8 +139,9 @@ type Codec[T any] interface {
 }
 ```
 
-[docs/codec-interface/user.md](./docs/codec-interface/user.md) covers the rest of the shared API: stream
-behavior, buffer reuse, registration, errors, the factory and the buffer pool.
+[docs/codec-interface/user.md](./docs/codec-interface/user.md) covers stream
+behavior, errors and troubleshooting. The [registry](docs/codec-registry/user.md), the
+[factory](docs/codec-factory/user.md) and [buffer reuse](docs/buffer-reuse/user.md) have their own guides.
 
 ## Examples
 
@@ -224,7 +225,7 @@ five-field struct.
 
 - [Specification](docs/SPEC.md): every feature, its requirements and its status
 - [Roadmap](ROADMAP.md): the current milestone and planned work
-- [Guides](docs/README.md): one guide for the core API and one for each format
+- [Guides](docs/README.md): the core API, registry, factory, buffer reuse and each format
 
 ## Development
 

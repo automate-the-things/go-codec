@@ -11,7 +11,7 @@ JSON (JavaScript Object Notation) is a lightweight text-based data format.
 import "github.com/jeremyhahn/go-codec/pkg/json"
 ```
 
-Importing the package [registers](../codec-interface/user.md#registration) `codec.JSON`.
+Importing the package [registers](../codec-registry/user.md) `codec.JSON`.
 
 ## Usage
 
@@ -28,7 +28,8 @@ err = c.Unmarshal(data, &result)
 ```
 
 `Encode` writes a newline after the value; `Marshal` does not. `Decode` reads
-one value and may buffer past it. See [stream behavior](../codec-interface/user.md#stream-behavior).
+one value, may buffer past it and does not check what follows; `Unmarshal`
+rejects input with anything but white space after the value. See [stream behavior](../codec-interface/user.md#stream-behavior).
 
 ## Struct Tags
 
@@ -54,12 +55,14 @@ buf := make([]byte, 0, 1024)
 
 out, err := c.MarshalTo(buf, user)      // overwrites buf
 out, err = c.AppendMarshal(out, user2)  // appends, with no separator
-err = c.UnmarshalFrom(data, &user, nil) // the scratch argument is ignored
+
+var result User
+err = c.UnmarshalFrom(data, &result, nil) // the scratch argument is ignored
 ```
 
 No newline is added by `MarshalTo` or `AppendMarshal`. `UnmarshalFrom` does the
 same work as `Unmarshal`; a scratch buffer has no effect. The buffer rules and a
-loop example are in [buffer reuse](../codec-interface/user.md#buffer-reuse).
+loop example are in [buffer reuse](../buffer-reuse/user.md).
 
 ## Performance
 

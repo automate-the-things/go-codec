@@ -11,7 +11,7 @@ YAML (YAML Ain't Markup Language) is a human-readable data serialization format.
 import "github.com/jeremyhahn/go-codec/pkg/yaml"
 ```
 
-Importing the package [registers](../codec-interface/user.md#registration) `codec.YAML`.
+Importing the package [registers](../codec-registry/user.md) `codec.YAML`.
 
 ## Usage
 
@@ -59,4 +59,5 @@ Sample figures, first published in December 2025; run `make bench-yaml` for your
 
 - Uses `gopkg.in/yaml.v3`
 - Suited to configuration files and human-edited data, not high-throughput serialization
-- Comments in the input are not kept when a value is decoded and encoded again, unless `T` is the `Node` type from `gopkg.in/yaml.v3` (import that package under another name, such as `yamlv3`)
+- Comments in the input are not kept when a value is decoded and encoded again. Using the library's `Node` type as `T` does not help: a document decoded into it cannot be encoded again
+- `Marshal` and `Encode` panic if a value contains a type YAML cannot represent, such as a channel or a function
