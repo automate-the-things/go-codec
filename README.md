@@ -1,5 +1,8 @@
 # go-codec
 
+> **Status: REFERENCE** · Last verified: 2026-12-23
+> Overview of the go-codec library. The code is authoritative.
+
 A generic codec library for Go with a unified API across multiple serialization formats.
 
 ## Features
@@ -7,13 +10,16 @@ A generic codec library for Go with a unified API across multiple serialization 
 - **Unified API** - Same interface for all formats
 - **Go Generics** - Type-safe encoding/decoding
 - **7 Formats** - JSON, YAML, TOML, MessagePack, BSON, CBOR, Protocol Buffers
-- **Modular Imports** - Import a codec package to register it; no build tags
-- **100% Test Coverage**
+- **Modular Imports** - A program links only the codec packages it imports
+- **Strict CBOR** - Decode options for untrusted input
 
 ## Installation
 
+This README describes `main`, which requires Go 1.27.5 or later. The newest
+prerelease is `v1.5.1-alpha`. Name the version to install it:
+
 ```bash
-go get github.com/jeremyhahn/go-codec
+go get github.com/jeremyhahn/go-codec@v1.5.1-alpha
 ```
 
 ## Quick Start
@@ -23,7 +29,14 @@ go get github.com/jeremyhahn/go-codec
 Import only the codec you need:
 
 ```go
-import "github.com/jeremyhahn/go-codec/pkg/json"
+package main
+
+import (
+    "fmt"
+    "log"
+
+    "github.com/jeremyhahn/go-codec/pkg/json"
+)
 
 type User struct {
     Name  string `json:"name"`
@@ -31,21 +44,25 @@ type User struct {
 }
 
 func main() {
-    codec := json.New[User]()
+    c := json.New[User]()
 
-    // Marshal
-    data, _ := codec.Marshal(User{Name: "Alice", Email: "alice@example.com"})
+    data, err := c.Marshal(User{Name: "Alice", Email: "alice@example.com"})
+    if err != nil {
+        log.Fatal(err)
+    }
 
-    // Unmarshal
     var user User
-    codec.Unmarshal(data, &user)
+    if err := c.Unmarshal(data, &user); err != nil {
+        log.Fatal(err)
+    }
+    fmt.Println(user.Name)
 }
 ```
 
 ### Factory (All Codecs)
 
-Use the factory when you need runtime codec selection. Importing
-`pkg/factory` links and registers all seven codecs:
+Use the factory to choose a codec at run time. Importing `pkg/factory` links
+and registers all seven codecs:
 
 ```go
 import (
@@ -55,44 +72,39 @@ import (
 
 c, err := factory.New[User](codec.JSON)
 if err != nil {
-    log.Fatal(err) // unknown codec type
+    return err // unknown type, or codec.ProtoBuf
 }
-data, _ := c.Marshal(user)
+data, err := c.Marshal(user)
 ```
+
+Protocol Buffers has its own constructor, `factory.NewProtoBuf`.
 
 ## Available Codecs
 
-| Format | Import | Struct Tag |
-|--------|--------|------------|
-| JSON | `pkg/json` | `json:"name"` |
-| YAML | `pkg/yaml` | `yaml:"name"` |
-| TOML | `pkg/toml` | `toml:"name"` |
-| MessagePack | `pkg/msgpack` | `msgpack:"name"` |
-| BSON | `pkg/bson` | `bson:"name"` |
-| CBOR | `pkg/cbor` | `cbor:"name"` |
-| Protocol Buffers | `pkg/protobuf` | (generated) |
+Import paths are relative to `github.com/jeremyhahn/go-codec`.
 
-## Choosing Codecs: the Import Is the Opt-In
+| Format | Import | Struct Tag | Guide |
+|--------|--------|------------|-------|
+| JSON | `pkg/json` | `json:"name"` | [json.md](./docs/json.md) |
+| YAML | `pkg/yaml` | `yaml:"name"` | [yaml.md](./docs/yaml.md) |
+| TOML | `pkg/toml` | `toml:"name"` | [toml.md](./docs/toml.md) |
+| MessagePack | `pkg/msgpack` | `msgpack:"name"` | [msgpack.md](./docs/msgpack.md) |
+| BSON | `pkg/bson` | `bson:"name"` | [bson.md](./docs/bson.md) |
+| CBOR | `pkg/cbor` | `cbor:"name"` | [cbor.md](./docs/cbor.md) |
+| Protocol Buffers | `pkg/protobuf` | (generated) | [protobuf.md](./docs/protobuf.md) |
 
-There are no codec build tags. Each codec lives in its own package and
-registers itself in `init()` when imported, the same pattern as
-`database/sql` drivers and `image/png`. A plain `go build` / `go test ./...`
-works; no `-tags` are needed.
+## Choosing Codecs
 
-Go links only the packages a program imports, so to keep a binary small,
-import just the codec packages you use (for example only `pkg/json`) rather
-than `pkg/factory`, which imports all seven.
+Each codec registers itself when its package is imported. To keep a binary
+small, import the codec packages you use instead of `pkg/factory`.
 
-Builds that still pass the old `-tags codec_json,...` flags keep working:
-the tags no longer mean anything and are ignored.
-
-Query available codecs at runtime:
+Query the registered codecs at run time:
 
 ```go
 import "github.com/jeremyhahn/go-codec"
 
-for _, c := range codec.SupportedCodecs() {
-    fmt.Println(c) // prints only the codecs whose packages are imported
+for _, t := range codec.SupportedCodecs() {
+    fmt.Println(t) // only the codecs whose packages are imported
 }
 
 if codec.IsSupported(codec.CBOR) {
@@ -106,60 +118,72 @@ All codecs implement the same interface:
 
 ```go
 type Codec[T any] interface {
-    Marshal(data T) ([]byte, error)
-    Unmarshal(data []byte, v *T) error
     Encode(w io.Writer, data T) error
     Decode(r io.Reader, data *T) error
+    Marshal(data T) ([]byte, error)
+    Unmarshal(data []byte, v *T) error
 }
 ```
 
+[docs/core.md](./docs/core.md) covers the rest of the shared API: stream
+behavior, buffer reuse, registration, errors, the factory and the buffer pool.
+
 ## Examples
+
+Runnable programs are in [examples/](./examples/); run them with
+`make examples`.
 
 ### Stream Encoding
 
 ```go
-codec := json.New[User]()
+c := json.New[User]()
 
 // Write to any io.Writer
 var buf bytes.Buffer
-codec.Encode(&buf, user)
+if err := c.Encode(&buf, user); err != nil {
+    return err
+}
 
-// Read from any io.Reader
+// Read one value from any io.Reader
 var result User
-codec.Decode(&buf, &result)
+if err := c.Decode(&buf, &result); err != nil {
+    return err
+}
 ```
+
+Use a separate reader for each value: `Decode` can consume input past the
+value it returns.
 
 ### Protocol Buffers
 
 ```go
-import "github.com/jeremyhahn/go-codec/pkg/factory"
+import "github.com/jeremyhahn/go-codec/pkg/protobuf"
 
-// Requires generated protobuf code
-codec, err := factory.NewProtoBuf[*pb.User]()
-if err != nil {
-    log.Fatal(err)
-}
-data, _ := codec.Marshal(user)
+// *pb.User is generated by protoc-gen-go
+c := protobuf.New[*pb.User]()
+data, err := c.Marshal(user)
 ```
 
-### High-Performance (Buffer Reuse)
+### Buffer Reuse
 
-JSON and MessagePack support buffer reuse for high-throughput scenarios:
+JSON and MessagePack can marshal into a buffer you supply:
 
 ```go
-codec := json.NewPool[User]()
+c := json.NewPool[User]()
 buf := make([]byte, 0, 1024)
 
 for _, user := range users {
-    buf = buf[:0]
-    result, _ := codec.MarshalTo(buf, user)
-    process(result)
+    out, err := c.MarshalTo(buf, user)
+    if err != nil {
+        return err
+    }
+    process(out) // out can share memory with buf: do not keep it
 }
 ```
 
 ## Performance
 
-Benchmark results (ns/op, lower is better):
+Sample results (ns/op, lower is better). Run `make bench` for your hardware.
 
 | Format | Marshal | Unmarshal |
 |--------|---------|-----------|
@@ -171,29 +195,20 @@ Benchmark results (ns/op, lower is better):
 | TOML | 16,721 | 19,253 |
 | YAML | 20,104 | 31,589 |
 
-Run benchmarks: `make bench`
-
-## Documentation
-
-See the [docs/](./docs/) directory for detailed documentation on each codec:
-
-- [JSON](./docs/json.md) - With buffer reuse methods
-- [YAML](./docs/yaml.md)
-- [TOML](./docs/toml.md)
-- [MessagePack](./docs/msgpack.md) - With buffer reuse methods
-- [BSON](./docs/bson.md)
-- [CBOR](./docs/cbor.md)
-- [Protocol Buffers](./docs/protobuf.md)
+The Protocol Buffers benchmark uses a three-field message; the others use a
+five-field struct.
 
 ## Development
 
 ```bash
-make test      # Run all tests
+make test      # Run the unit tests of every package under pkg/
 make bench     # Run benchmarks
-make coverage  # Check coverage
-make lint      # Run linter
-make ci        # Run all CI checks
+make coverage  # Show coverage for each package under pkg/
+make lint      # Run golangci-lint and actionlint
+make ci-local  # Run most CI checks with local tools (not the FIPS job)
 ```
+
+`make help` lists the main targets.
 
 ## License
 

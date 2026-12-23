@@ -1,8 +1,9 @@
 # go-codec documentation
 
-> **Status: REFERENCE** · Last verified: 2026-10-09
-> Index of the per-format codec guides in this directory. The code in `pkg/` is authoritative.
+> **Status: REFERENCE** · Last verified: 2026-12-23
+> Index of the guides in this directory. The code is authoritative.
 
+- [core.md](core.md): interfaces, stream behavior, buffer reuse, registration, errors, `pkg/factory` and `pkg/pool`
 - [bson.md](bson.md): BSON codec (`pkg/bson`)
 - [cbor.md](cbor.md): CBOR codec, including strict decode options (`pkg/cbor`)
 - [json.md](json.md): JSON codec and buffer reuse (`pkg/json`)
