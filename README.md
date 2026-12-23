@@ -3,7 +3,7 @@
 > **Status: REFERENCE** · Last verified: 2026-12-23
 > Overview of the go-codec library. The code is authoritative.
 
-A generic codec library for Go with a unified API across multiple serialization formats.
+A generic codec library for Go with a unified API across multiple serialization formats, for programs that read or write more than one format or choose the format at run time.
 
 ## Features
 
@@ -13,7 +13,9 @@ A generic codec library for Go with a unified API across multiple serialization 
 - **Modular Imports** - A program links only the codec packages it imports
 - **Strict CBOR** - Decode options for untrusted input
 
-## Installation
+See the [specification](docs/SPEC.md) for every feature's requirements and status, and the [roadmap](ROADMAP.md) for what comes next.
+
+## Install
 
 This README describes `main`, which requires Go 1.27.5 or later. The newest
 prerelease is `v1.5.1-alpha`. Name the version to install it:
@@ -137,8 +139,9 @@ type Codec[T any] interface {
 }
 ```
 
-[docs/codec-interface/user.md](./docs/codec-interface/user.md) covers the rest of the shared API: stream
-behavior, buffer reuse, registration, errors, the factory and the buffer pool.
+[docs/codec-interface/user.md](./docs/codec-interface/user.md) covers stream
+behavior, errors and troubleshooting. The [registry](docs/codec-registry/user.md), the
+[factory](docs/codec-factory/user.md) and [buffer reuse](docs/buffer-reuse/user.md) have their own guides.
 
 ## Examples
 
@@ -218,6 +221,12 @@ Sample results, first published in December 2025 (ns/op, lower is better). Run `
 The Protocol Buffers benchmark uses a three-field message; the others use a
 five-field struct.
 
+## Documentation
+
+- [Specification](docs/SPEC.md): every feature, its requirements and its status
+- [Roadmap](ROADMAP.md): the current milestone and planned work
+- [Guides](docs/README.md): the core API, registry, factory, buffer reuse and each format
+
 ## Development
 
 ```bash
@@ -237,4 +246,4 @@ if their combined coverage is below 95%.
 
 ## License
 
-Apache 2.0
+[Apache 2.0](LICENSE)

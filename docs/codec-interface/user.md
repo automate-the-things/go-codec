@@ -1,7 +1,7 @@
 # Core API
 
 > **Status: REFERENCE** · Last verified: 2026-12-23
-> As-built description of the root package `codec`, `pkg/factory` and `pkg/pool`. The code is authoritative.
+> As-built description of the interfaces in the root package `codec` and the behavior all codecs share. The code is authoritative.
 
 ## Interfaces
 
@@ -28,7 +28,16 @@ implements `codec.Codec[T]`. Codecs hold no mutable state, so one codec can be
 shared between goroutines.
 
 Codec methods return errors from the underlying format library unwrapped.
-`cbor.NewWithOptions` wraps them in a `*cbor.OptionsError`.
+`cbor.NewWithOptions` wraps them in a `*cbor.OptionsError`. A nil
+[Protocol Buffers](../protobuf-codec/user.md#usage) destination and a
+[YAML](../yaml-codec/user.md#notes) value of an unsupported type cause a panic
+instead.
+
+Related guides:
+
+- [Codec registry](../codec-registry/user.md): which formats a program has linked
+- [Codec factory](../codec-factory/user.md): choosing a format at run time
+- [Buffer reuse](../buffer-reuse/user.md): `OptimizedCodec[T]` and `pkg/pool`
 
 ## Stream behavior
 
@@ -54,46 +63,19 @@ library's own decoder.
 | BSON, CBOR, MessagePack | `io.EOF` | `io.EOF` |
 
 If empty input is invalid for your program, check for it before you decode.
+In BSON and MessagePack, truncated input can return `io.EOF` too.
 
 ### Reused destinations
 
 Decode into a new variable for each value. Except in Protocol Buffers, which
 clears the message first, a struct field that is absent from the input keeps
-the value it already had.
+the value it already had. Existing map entries are usually kept too, and the
+elements of a reused slice can keep old field values.
 
-## Buffer reuse
+### Unknown fields
 
-`json.NewPool[T]()` and `msgpack.NewPool[T]()` each return their package's
-`*OptimizedCodec[T]`, which implements `codec.OptimizedCodec[T]`. The other
-formats have no `NewPool`.
-
-| Method | Result | On error |
-|--------|--------|----------|
-| `MarshalTo` | Overwrites `buf` from index 0 if its capacity is large enough; otherwise returns a new slice | `nil` |
-| `AppendMarshal` | Appends to `buf`, like the built-in `append` | `buf`, unchanged |
-| `UnmarshalFrom` | Decodes `data` into `v`, like `Unmarshal`; `scratch` is ignored, so pass `nil` | Returns only the error |
-
-- The slice from `MarshalTo` can share memory with `buf`. Finish with it, or
-  copy it, before you reuse `buf`.
-- Do not share one `buf` between goroutines.
-- `MarshalTo` and `AppendMarshal` can reduce allocations but do not remove them.
-- `UnmarshalFrom` reuses no buffer. A `scratch` buffer saves no allocations.
-
-```go
-c := json.NewPool[User]()
-
-var buf []byte
-for _, user := range users {
-    out, err := c.MarshalTo(buf, user)
-    if err != nil {
-        return err
-    }
-    if _, err := w.Write(out); err != nil {
-        return err
-    }
-    buf = out // keep the larger buffer if MarshalTo allocated one
-}
-```
+Input fields that a struct `T` does not have are ignored without an error.
+Protocol Buffers keeps them in the message as unknown fields.
 
 ## Codec types
 
@@ -109,77 +91,12 @@ for _, user := range users {
 | `codec.CBOR` | `cbor` | `pkg/cbor` |
 | `codec.ProtoBuf` | `protobuf` | `pkg/protobuf` |
 
-## Registration
+## Troubleshooting
 
-A format package registers its type in `init()`, so a type is registered when
-the program imports its package, directly or through another package. The root
-package registers nothing.
-
-| Function | Purpose |
-|----------|---------|
-| `codec.SupportedCodecs() []codec.Type` | Registered types, sorted by name |
-| `codec.IsSupported(t codec.Type) bool` | Whether `t` is registered |
-| `codec.RegisterCodec(t codec.Type)` | Marks `t` as registered; called by the format packages |
-
-All three are safe for concurrent use. `RegisterCodec` records only the name:
-it does not make `factory.New` able to build a custom type.
-
-## Factory
-
-Package `factory` (`github.com/jeremyhahn/go-codec/pkg/factory`) builds a codec
-from a `codec.Type` chosen at run time. Importing it links all seven formats.
-
-```go
-func New[T any](codecType codec.Type) (codec.Codec[T], error)
-func NewProtoBuf[T protobuf.ProtoMessage]() (codec.Codec[T], error)
-```
-
-| Call | Result |
-|------|--------|
-| `New` with a type that is not registered | `codec.ErrCodecNotSupported` |
-| `New(codec.ProtoBuf)` | An untyped error; use `NewProtoBuf` |
-| `New` with a custom type added by `RegisterCodec` | An untyped error |
-| `NewProtoBuf` | The error is always `nil` |
-
-`New` returns standard codecs. For buffer reuse, call `NewPool` in the format
-package. For CBOR options, call [`cbor.NewWithOptions`](../cbor-codec/user.md#decode-strictness).
-
-`New` does not check that `T` suits the format; an unsuitable `T` fails when
-you call the codec. If the format is chosen at run time:
-
-- Use a struct or a map for `T`. TOML and BSON cannot encode a bare scalar or
-  a slice.
-- Give each field a tag for every format you accept. See `Person` in
-  [`examples/main.go`](../../examples/main.go).
-
-`codec.ErrCodecNotSupported` is a struct returned by value, with the rejected
-type in `CodecType`:
-
-```go
-c, err := factory.New[User](codec.Type(name))
-var unsupported codec.ErrCodecNotSupported
-if errors.As(err, &unsupported) {
-    return fmt.Errorf("unknown format %q", unsupported.CodecType)
-}
-if err != nil {
-    return err
-}
-```
-
-## Buffer pool
-
-Package `pool` (`github.com/jeremyhahn/go-codec/pkg/pool`) is the shared
-`bytes.Buffer` pool behind the `OptimizedCodec` types.
-
-| Identifier | Behavior |
-|------------|----------|
-| `GetBytesBuffer() *bytes.Buffer` | Returns an empty buffer |
-| `PutBytesBuffer(buf *bytes.Buffer)` | Resets `buf` and returns it to the pool; ignores `nil` and buffers whose capacity exceeds `Size64K` |
-| `Size64K` | 65536 bytes |
-
-```go
-buf := pool.GetBytesBuffer()
-defer pool.PutBytesBuffer(buf)
-```
-
-Do not use the buffer, or a slice from its `Bytes()`, after `PutBytesBuffer`.
+| Symptom | Cause | Fix |
+|---------|-------|-----|
+| `codec "..." is not supported in this build` | No imported package registers that type, or the name is unknown | Import the format package or `pkg/factory`; check the name against [codec types](#codec-types) |
+| The second `Decode` on one reader fails or skips a value | The first call read past its value ([stream behavior](#stream-behavior)) | Give each value its own reader, or use the format library's decoder |
+| A decoded value has data from an earlier one | The destination was reused ([reused destinations](#reused-destinations)) | Decode into a new variable |
+| A field stays empty and no error is returned | The input name does not match the field's tag for that format ([unknown fields](#unknown-fields)) | Tag the field for every format you decode |
+| Decoding Protocol Buffers panics | The destination message is nil | Pass a pointer to a non-nil message, as in the [guide](../protobuf-codec/user.md#usage) |

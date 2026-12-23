@@ -11,7 +11,7 @@ MessagePack is an efficient binary serialization format.
 import "github.com/jeremyhahn/go-codec/pkg/msgpack"
 ```
 
-Importing the package [registers](../codec-interface/user.md#registration) `codec.MsgPack`.
+Importing the package [registers](../codec-registry/user.md) `codec.MsgPack`.
 
 ## Usage
 
@@ -54,12 +54,14 @@ buf := make([]byte, 0, 1024)
 
 out, err := c.MarshalTo(buf, event)      // overwrites buf
 out, err = c.AppendMarshal(out, event2)  // appends
-err = c.UnmarshalFrom(data, &event, nil) // the scratch argument is ignored
+
+var result Event
+err = c.UnmarshalFrom(data, &result, nil) // the scratch argument is ignored
 ```
 
 `UnmarshalFrom` decodes the first value in `data` and ignores any bytes after
 it, like `Unmarshal`; a scratch buffer has no effect. The buffer rules and a
-loop example are in [buffer reuse](../codec-interface/user.md#buffer-reuse).
+loop example are in [buffer reuse](../buffer-reuse/user.md).
 
 ## Performance
 

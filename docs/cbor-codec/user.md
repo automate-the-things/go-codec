@@ -12,7 +12,7 @@ format.
 import "github.com/jeremyhahn/go-codec/pkg/cbor"
 ```
 
-Importing the package [registers](../codec-interface/user.md#registration) `codec.CBOR`.
+Importing the package [registers](../codec-registry/user.md) `codec.CBOR`.
 
 ## Usage
 
@@ -30,6 +30,9 @@ err = c.Unmarshal(data, &result)
 
 `Unmarshal` rejects input with bytes after the first data item. `Decode` does
 not check for them. See [stream behavior](../codec-interface/user.md#stream-behavior).
+
+By default, decoding refuses more than 32 nested levels, 131072 array elements
+or 131072 map pairs.
 
 ## Decode strictness
 
