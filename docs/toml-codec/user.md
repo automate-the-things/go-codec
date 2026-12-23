@@ -1,6 +1,6 @@
 # TOML Codec
 
-> **Status: REFERENCE** · Last verified: 2026-10-09
+> **Status: REFERENCE** · Last verified: 2026-12-23
 > As-built usage of the TOML codec in `pkg/toml/`. The code is authoritative.
 
 TOML (Tom's Obvious, Minimal Language) is a configuration file format.
@@ -11,17 +11,25 @@ TOML (Tom's Obvious, Minimal Language) is a configuration file format.
 import "github.com/jeremyhahn/go-codec/pkg/toml"
 ```
 
-Importing the package registers the codec in `init()`; no build tags are
-needed. Import only the codec packages you use: Go links just those.
+Importing the package [registers](../codec-interface/user.md#registration) `codec.TOML`.
 
 ## Usage
 
 ```go
-codec := toml.New[MyStruct]()
+c := toml.New[Config]()
 
-data, err := codec.Marshal(myStruct)
-err = codec.Unmarshal(data, &result)
+data, err := c.Marshal(cfg)
+if err != nil {
+    return err
+}
+
+var result Config
+err = c.Unmarshal(data, &result)
 ```
+
+A TOML document is a table, so use a struct or a map for `T`.
+
+`Decode` reads until EOF. See [stream behavior](../codec-interface/user.md#stream-behavior).
 
 ## Struct Tags
 
@@ -37,9 +45,15 @@ type DatabaseConfig struct {
     Host string `toml:"host"`
     Port int    `toml:"port"`
 }
+
+type ServerConfig struct {
+    Listen string `toml:"listen"`
+}
 ```
 
 ## Performance
+
+Sample figures; run `make bench-toml` for your hardware.
 
 | Operation | Time | Memory | Allocs |
 |-----------|------|--------|--------|
@@ -49,6 +63,4 @@ type DatabaseConfig struct {
 ## Notes
 
 - Uses `github.com/BurntSushi/toml`
-- Ideal for configuration files
-- Supports nested tables and arrays
-- Not suitable for high-throughput serialization
+- Suited to configuration files, not high-throughput serialization

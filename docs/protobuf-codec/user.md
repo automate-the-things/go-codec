@@ -1,6 +1,6 @@
 # Protocol Buffers Codec
 
-> **Status: REFERENCE** · Last verified: 2026-10-09
+> **Status: REFERENCE** · Last verified: 2026-12-23
 > As-built usage of the Protocol Buffers codec in `pkg/protobuf/`. The code is authoritative.
 
 Protocol Buffers (protobuf) is Google's binary serialization format.
@@ -11,10 +11,7 @@ Protocol Buffers (protobuf) is Google's binary serialization format.
 import "github.com/jeremyhahn/go-codec/pkg/protobuf"
 ```
 
-Importing the package registers the codec in `init()`; no build tags are
-needed. Import only the codec packages you use: Go links just those.
-`pkg/factory` links and registers all seven codecs; use it only when you
-need every format.
+Importing the package [registers](../codec-interface/user.md#registration) `codec.ProtoBuf`.
 
 ## Usage
 
@@ -25,7 +22,7 @@ Protocol Buffers requires generated code from `.proto` files:
 ```protobuf
 syntax = "proto3";
 package myapp;
-option go_package = "./";
+option go_package = "example.com/myapp;myapp";
 
 message User {
   int64 id = 1;
@@ -34,24 +31,34 @@ message User {
 }
 ```
 
-**2. Generate Go code:**
+**2. Generate Go code** (needs `protoc` and `protoc-gen-go`):
 
 ```bash
 protoc --go_out=. --go_opt=paths=source_relative user.proto
 ```
 
-**3. Use the codec:**
+**3. Use the codec.** The type parameter is the message pointer type:
 
 ```go
-codec := protobuf.New[*User]()
+c := protobuf.New[*User]()
 
 user := &User{Id: 1, Name: "John", Email: "john@example.com"}
 
-data, err := codec.Marshal(user)
+data, err := c.Marshal(user)
+if err != nil {
+    return err
+}
 
 result := &User{} // must be non-nil: Unmarshal fills the message it points to
-err = codec.Unmarshal(data, &result)
+err = c.Unmarshal(data, &result)
 ```
+
+`Unmarshal` and `Decode` do not allocate the message, so a nil `*User` is not a
+valid destination. Both clear the message before they fill it. `Decode` reads
+until EOF. See [stream behavior](../codec-interface/user.md#stream-behavior).
+
+`T` must satisfy `protobuf.ProtoMessage`, a constraint that embeds
+`proto.Message`.
 
 ## Factory
 
@@ -59,7 +66,12 @@ err = codec.Unmarshal(data, &result)
 codec as `(codec.Codec[*User], error)`. The error is always nil.
 `factory.New` rejects `codec.ProtoBuf` with an error; use `NewProtoBuf`.
 
+A runnable program is in [`examples/protobuf`](../../examples/protobuf/main.go).
+
 ## Performance
+
+Sample figures; run `make bench-protobuf` for your hardware. The benchmark
+message has three fields; the other formats' benchmarks use a five-field struct.
 
 | Operation | Time | Memory | Allocs |
 |-----------|------|--------|--------|
@@ -69,8 +81,3 @@ codec as `(codec.Codec[*User], error)`. The error is always nil.
 ## Notes
 
 - Uses `google.golang.org/protobuf`
-- Requires code generation from `.proto` files
-- Type must satisfy `protobuf.ProtoMessage` (`proto.Message`)
-- Fastest of the formats benchmarked in this directory
-- Ideal for RPC and microservices
-- Schema evolution with backward compatibility
