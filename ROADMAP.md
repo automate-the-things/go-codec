@@ -40,6 +40,7 @@ Nothing queued.
 
 ## Later
 
+- **docs-match-main** — the documentation describes what main does today — [#65](../../issues/65) — open
 - **sbom** — signed SBOM per release artifact and a licence check on every PR — [#62](../../issues/62) — open
 
 ## Future
