@@ -59,4 +59,4 @@ Sample figures, first published in December 2025; run `make bench-yaml` for your
 
 - Uses `gopkg.in/yaml.v3`
 - Suited to configuration files and human-edited data, not high-throughput serialization
-- Comments in the input are not kept when a value is decoded and encoded again, unless `T` is `yaml.Node`
+- Comments in the input are not kept when a value is decoded and encoded again, unless `T` is the `Node` type from `gopkg.in/yaml.v3` (import that package under another name, such as `yamlv3`)

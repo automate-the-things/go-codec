@@ -54,7 +54,7 @@ err = c.Unmarshal(data, &result)
 ```
 
 `Unmarshal` and `Decode` do not allocate the message, so a nil `*User` is not a
-valid destination. Both clear the message before they fill it. `Decode` reads
+valid destination: both methods panic. Both clear the message before they fill it. `Decode` reads
 until EOF. See [stream behavior](../codec-interface/user.md#stream-behavior).
 
 `T` must satisfy `protobuf.ProtoMessage`, a constraint that embeds
