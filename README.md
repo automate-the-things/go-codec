@@ -195,7 +195,7 @@ for _, user := range users {
 
 ## Performance
 
-Sample results (ns/op, lower is better). Run `make bench` for your hardware.
+Sample results, first published in December 2025 (ns/op, lower is better). Run `make bench` for your hardware.
 
 | Format | Marshal | Unmarshal |
 |--------|---------|-----------|

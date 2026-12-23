@@ -70,7 +70,7 @@ A runnable program is in [`examples/protobuf`](../../examples/protobuf/main.go).
 
 ## Performance
 
-Sample figures; run `make bench-protobuf` for your hardware. The benchmark
+Sample figures, first published in December 2025; run `make bench-protobuf` for your hardware. The benchmark
 message has three fields; the other formats' benchmarks use a five-field struct.
 
 | Operation | Time | Memory | Allocs |
