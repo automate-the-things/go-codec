@@ -7,7 +7,7 @@
 FROM golang:1.27.5-trixie@sha256:9e90ede802d84ae4c908cea5ebd9751386bd5c925d94e51c45b38844341e4e50 AS base
 ENV GOTOOLCHAIN=local \
     GOPATH=/go \
-    GOMODCACHE=/go/pkg/mod \
+    GOMODCACHE=/opt/go/mod \
     CGO_ENABLED=1
 RUN groupadd --gid 10001 dev && \
     useradd --uid 10001 --gid 10001 --no-create-home --home-dir /tmp --shell /usr/sbin/nologin dev
@@ -18,7 +18,7 @@ RUN --mount=type=secret,id=goproxy \
     GO_BUILD_PROXY="$(cat /run/secrets/goproxy 2>/dev/null || :)"; \
     GOPROXY="${GO_BUILD_PROXY:-https://proxy.golang.org}"; export GOPROXY; \
     go mod download; \
-    chmod -R a+rX /go/pkg/mod; \
+    chmod -R a+rX /opt/go/mod; \
     chown 10001:10001 /src
 ENV GOPROXY=off
 
