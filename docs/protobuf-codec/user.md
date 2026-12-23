@@ -54,7 +54,7 @@ err = c.Unmarshal(data, &result)
 ```
 
 `Unmarshal` and `Decode` do not allocate the message, so a nil `*User` is not a
-valid destination. Both clear the message before they fill it. `Decode` reads
+valid destination: both methods panic. Both clear the message before they fill it. `Decode` reads
 until EOF. See [stream behavior](../codec-interface/user.md#stream-behavior).
 
 `T` must satisfy `protobuf.ProtoMessage`, a constraint that embeds
@@ -70,7 +70,7 @@ A runnable program is in [`examples/protobuf`](../../examples/protobuf/main.go).
 
 ## Performance
 
-Sample figures; run `make bench-protobuf` for your hardware. The benchmark
+Sample figures, first published in December 2025; run `make bench-protobuf` for your hardware. The benchmark
 message has three fields; the other formats' benchmarks use a five-field struct.
 
 | Operation | Time | Memory | Allocs |
