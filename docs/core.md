@@ -27,7 +27,8 @@ Every format package has `New[T]()`, which returns a `*Codec[T]` that
 implements `codec.Codec[T]`. Codecs hold no mutable state, so one codec can be
 shared between goroutines.
 
-Errors from the underlying format library are returned unwrapped.
+Codec methods return errors from the underlying format library unwrapped.
+`cbor.NewWithOptions` wraps them in a `*cbor.OptionsError`.
 
 ## Stream behavior
 

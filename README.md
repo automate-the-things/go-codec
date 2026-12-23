@@ -15,10 +15,11 @@ A generic codec library for Go with a unified API across multiple serialization 
 
 ## Installation
 
-Requires Go 1.27.2 or later.
+This README describes `main`, which requires Go 1.27.5 or later. The newest
+prerelease is `v1.5.1-alpha`. Name the version to install it:
 
 ```bash
-go get github.com/jeremyhahn/go-codec
+go get github.com/jeremyhahn/go-codec@v1.5.1-alpha
 ```
 
 ## Quick Start
@@ -204,8 +205,7 @@ make test      # Run the unit tests of every package under pkg/
 make bench     # Run benchmarks
 make coverage  # Show coverage for each package under pkg/
 make lint      # Run golangci-lint and actionlint
-make ci        # Run all CI checks in Docker
-make ci-local  # Run all CI checks with local tools
+make ci-local  # Run most CI checks with local tools (not the FIPS job)
 ```
 
 `make help` lists the main targets.
