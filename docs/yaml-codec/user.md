@@ -11,7 +11,7 @@ YAML (YAML Ain't Markup Language) is a human-readable data serialization format.
 import "github.com/jeremyhahn/go-codec/pkg/yaml"
 ```
 
-Importing the package [registers](core.md#registration) `codec.YAML`.
+Importing the package [registers](../codec-interface/user.md#registration) `codec.YAML`.
 
 ## Usage
 
@@ -30,7 +30,7 @@ err = c.Unmarshal(data, &result)
 `Unmarshal` and `Decode` read only the first document of a multi-document
 input. `Encode` writes no `---` separator, so repeated calls on one writer do
 not produce a multi-document stream. See
-[stream behavior](core.md#stream-behavior).
+[stream behavior](../codec-interface/user.md#stream-behavior).
 
 ## Struct Tags
 

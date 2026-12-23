@@ -11,7 +11,7 @@ BSON (Binary JSON) is the binary format used by MongoDB.
 import "github.com/jeremyhahn/go-codec/pkg/bson"
 ```
 
-Importing the package [registers](core.md#registration) `codec.BSON`.
+Importing the package [registers](../codec-interface/user.md#registration) `codec.BSON`.
 
 ## Usage
 
@@ -29,7 +29,7 @@ err = c.Unmarshal(data, &result)
 
 `T` must encode to a BSON document: use a struct or a map, not a bare scalar.
 
-`Decode` reads until EOF. See [stream behavior](core.md#stream-behavior).
+`Decode` reads until EOF. See [stream behavior](../codec-interface/user.md#stream-behavior).
 
 ## Struct Tags
 

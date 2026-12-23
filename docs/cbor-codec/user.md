@@ -12,7 +12,7 @@ format.
 import "github.com/jeremyhahn/go-codec/pkg/cbor"
 ```
 
-Importing the package [registers](core.md#registration) `codec.CBOR`.
+Importing the package [registers](../codec-interface/user.md#registration) `codec.CBOR`.
 
 ## Usage
 
@@ -29,7 +29,7 @@ err = c.Unmarshal(data, &result)
 ```
 
 `Unmarshal` rejects input with bytes after the first data item. `Decode` does
-not check for them. See [stream behavior](core.md#stream-behavior).
+not check for them. See [stream behavior](../codec-interface/user.md#stream-behavior).
 
 ## Decode strictness
 

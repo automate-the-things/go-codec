@@ -11,7 +11,7 @@ TOML (Tom's Obvious, Minimal Language) is a configuration file format.
 import "github.com/jeremyhahn/go-codec/pkg/toml"
 ```
 
-Importing the package [registers](core.md#registration) `codec.TOML`.
+Importing the package [registers](../codec-interface/user.md#registration) `codec.TOML`.
 
 ## Usage
 
@@ -29,7 +29,7 @@ err = c.Unmarshal(data, &result)
 
 A TOML document is a table, so use a struct or a map for `T`.
 
-`Decode` reads until EOF. See [stream behavior](core.md#stream-behavior).
+`Decode` reads until EOF. See [stream behavior](../codec-interface/user.md#stream-behavior).
 
 ## Struct Tags
 

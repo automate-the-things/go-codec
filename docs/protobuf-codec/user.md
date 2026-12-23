@@ -11,7 +11,7 @@ Protocol Buffers (protobuf) is Google's binary serialization format.
 import "github.com/jeremyhahn/go-codec/pkg/protobuf"
 ```
 
-Importing the package [registers](core.md#registration) `codec.ProtoBuf`.
+Importing the package [registers](../codec-interface/user.md#registration) `codec.ProtoBuf`.
 
 ## Usage
 
@@ -55,7 +55,7 @@ err = c.Unmarshal(data, &result)
 
 `Unmarshal` and `Decode` do not allocate the message, so a nil `*User` is not a
 valid destination. Both clear the message before they fill it. `Decode` reads
-until EOF. See [stream behavior](core.md#stream-behavior).
+until EOF. See [stream behavior](../codec-interface/user.md#stream-behavior).
 
 `T` must satisfy `protobuf.ProtoMessage`, a constraint that embeds
 `proto.Message`.
@@ -66,7 +66,7 @@ until EOF. See [stream behavior](core.md#stream-behavior).
 codec as `(codec.Codec[*User], error)`. The error is always nil.
 `factory.New` rejects `codec.ProtoBuf` with an error; use `NewProtoBuf`.
 
-A runnable program is in [`examples/protobuf`](../examples/protobuf/main.go).
+A runnable program is in [`examples/protobuf`](../../examples/protobuf/main.go).
 
 ## Performance
 
