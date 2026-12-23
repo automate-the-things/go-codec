@@ -13,6 +13,8 @@ A generic codec library for Go with a unified API across multiple serialization 
 - **Modular Imports** - A program links only the codec packages it imports
 - **Strict CBOR** - Decode options for untrusted input
 
+See the [specification](docs/SPEC.md) for every feature's requirements and status, and the [roadmap](ROADMAP.md) for what comes next.
+
 ## Installation
 
 This README describes `main`, which requires Go 1.27.5 or later. The newest
