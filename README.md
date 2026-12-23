@@ -22,6 +22,18 @@ prerelease is `v1.5.1-alpha`. Name the version to install it:
 go get github.com/jeremyhahn/go-codec@v1.5.1-alpha
 ```
 
+Without a version, `go get github.com/jeremyhahn/go-codec` installs the newest
+stable release, `v1.4.0`. That release differs from this README:
+
+- It requires Go 1.26.6 or later.
+- Each codec needs a build tag: `codec_json`, `codec_yaml`, `codec_toml`,
+  `codec_msgpack`, `codec_bson`, `codec_cbor` or `codec_protobuf`. For example:
+  `go build -tags codec_json,codec_yaml ./...`.
+- Without its tag, a codec still compiles, but it is not registered and every
+  call returns `codec.ErrCodecNotSupported`. This also applies to codecs
+  reached through `pkg/factory`.
+- CBOR has no `NewWithOptions`, so it has no strict decode options.
+
 ## Quick Start
 
 ### Direct Import (Recommended)
@@ -85,13 +97,13 @@ Import paths are relative to `github.com/jeremyhahn/go-codec`.
 
 | Format | Import | Struct Tag | Guide |
 |--------|--------|------------|-------|
-| JSON | `pkg/json` | `json:"name"` | [json.md](./docs/json.md) |
-| YAML | `pkg/yaml` | `yaml:"name"` | [yaml.md](./docs/yaml.md) |
-| TOML | `pkg/toml` | `toml:"name"` | [toml.md](./docs/toml.md) |
-| MessagePack | `pkg/msgpack` | `msgpack:"name"` | [msgpack.md](./docs/msgpack.md) |
-| BSON | `pkg/bson` | `bson:"name"` | [bson.md](./docs/bson.md) |
-| CBOR | `pkg/cbor` | `cbor:"name"` | [cbor.md](./docs/cbor.md) |
-| Protocol Buffers | `pkg/protobuf` | (generated) | [protobuf.md](./docs/protobuf.md) |
+| JSON | `pkg/json` | `json:"name"` | [json-codec](./docs/json-codec/user.md) |
+| YAML | `pkg/yaml` | `yaml:"name"` | [yaml-codec](./docs/yaml-codec/user.md) |
+| TOML | `pkg/toml` | `toml:"name"` | [toml-codec](./docs/toml-codec/user.md) |
+| MessagePack | `pkg/msgpack` | `msgpack:"name"` | [msgpack-codec](./docs/msgpack-codec/user.md) |
+| BSON | `pkg/bson` | `bson:"name"` | [bson-codec](./docs/bson-codec/user.md) |
+| CBOR | `pkg/cbor` | `cbor:"name"` | [cbor-codec](./docs/cbor-codec/user.md) |
+| Protocol Buffers | `pkg/protobuf` | (generated) | [protobuf-codec](./docs/protobuf-codec/user.md) |
 
 ## Choosing Codecs
 
@@ -125,7 +137,7 @@ type Codec[T any] interface {
 }
 ```
 
-[docs/core.md](./docs/core.md) covers the rest of the shared API: stream
+[docs/codec-interface/user.md](./docs/codec-interface/user.md) covers the rest of the shared API: stream
 behavior, buffer reuse, registration, errors, the factory and the buffer pool.
 
 ## Examples
@@ -201,12 +213,17 @@ five-field struct.
 ## Development
 
 ```bash
-make test      # Run the unit tests of every package under pkg/
+make test      # Run the tests of each package under pkg/ with the race detector
 make bench     # Run benchmarks
-make coverage  # Show coverage for each package under pkg/
+make coverage  # Print total test coverage for each package under pkg/
 make lint      # Run golangci-lint and actionlint
 make ci-local  # Run most CI checks with local tools (not the FIPS job)
 ```
+
+`make test` and `make coverage` do not test the root package or `internal/`;
+`go test ./...` tests every package. `make coverage` hides the test output and
+enforces no minimum. `make test-coverage` runs the `make test` tests and fails
+if their combined coverage is below 95%.
 
 `make help` lists the main targets.
 

@@ -54,12 +54,13 @@ formats have no `NewPool`.
 |--------|--------|----------|
 | `MarshalTo` | Overwrites `buf` from index 0 if its capacity is large enough; otherwise returns a new slice | `nil` |
 | `AppendMarshal` | Appends to `buf`, like the built-in `append` | `buf`, unchanged |
-| `UnmarshalFrom` | Same as a decode of `data`; `scratch` is ignored and may be `nil` | - |
+| `UnmarshalFrom` | Decodes `data` into `v`, like `Unmarshal`; `scratch` is ignored, so pass `nil` | Returns only the error |
 
 - The slice from `MarshalTo` can share memory with `buf`. Finish with it, or
   copy it, before you reuse `buf`.
 - Do not share one `buf` between goroutines.
-- These methods reduce allocations but do not remove them.
+- `MarshalTo` and `AppendMarshal` can reduce allocations but do not remove them.
+- `UnmarshalFrom` reuses no buffer. A `scratch` buffer saves no allocations.
 
 ```go
 c := json.NewPool[User]()
@@ -124,7 +125,7 @@ func NewProtoBuf[T protobuf.ProtoMessage]() (codec.Codec[T], error)
 | `NewProtoBuf` | The error is always `nil` |
 
 `New` returns standard codecs. For buffer reuse, call `NewPool` in the format
-package. For CBOR options, call [`cbor.NewWithOptions`](cbor.md#decode-strictness).
+package. For CBOR options, call [`cbor.NewWithOptions`](../cbor-codec/user.md#decode-strictness).
 
 `codec.ErrCodecNotSupported` is a struct returned by value, with the rejected
 type in `CodecType`:
