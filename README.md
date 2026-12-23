@@ -3,7 +3,7 @@
 > **Status: REFERENCE** · Last verified: 2026-12-23
 > Overview of the go-codec library. The code is authoritative.
 
-A generic codec library for Go with a unified API across multiple serialization formats.
+A generic codec library for Go with a unified API across multiple serialization formats, for programs that read or write more than one format or choose the format at run time.
 
 ## Features
 
@@ -15,7 +15,7 @@ A generic codec library for Go with a unified API across multiple serialization 
 
 See the [specification](docs/SPEC.md) for every feature's requirements and status, and the [roadmap](ROADMAP.md) for what comes next.
 
-## Installation
+## Install
 
 This README describes `main`, which requires Go 1.27.5 or later. The newest
 prerelease is `v1.5.1-alpha`. Name the version to install it:
@@ -212,6 +212,12 @@ Sample results (ns/op, lower is better). Run `make bench` for your hardware.
 The Protocol Buffers benchmark uses a three-field message; the others use a
 five-field struct.
 
+## Documentation
+
+- [Specification](docs/SPEC.md): every feature, its requirements and its status
+- [Roadmap](ROADMAP.md): the current milestone and planned work
+- [Guides](docs/README.md): one guide for the core API and one for each format
+
 ## Development
 
 ```bash
@@ -231,4 +237,4 @@ if their combined coverage is below 95%.
 
 ## License
 
-Apache 2.0
+[Apache 2.0](LICENSE)

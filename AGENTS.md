@@ -42,7 +42,9 @@ go-codec is a Go library that encodes and decodes JSON, YAML, TOML, MessagePack,
 - Keep combined coverage of `pkg/` at 95% or higher. CI enforces it.
 - CI also builds and tests with `GODEBUG=fips140=only`. The code must pass in that mode.
 - Do not edit `.pb.go` files by hand. Change the `.proto` file, regenerate, and commit both.
-- Describe a notable change in `changelog.d/<issue>-<short-name>.md`, starting with a heading such as `### Fixed — summary (#36)`. The release recipe moves these files into `CHANGELOG.md`.
+- Describe a change that affects callers in `changelog.d/<feature>.md`, where `<feature>` is the feature's name in `docs/SPEC.md`, for example `changelog.d/json-codec.md`. The release recipe moves these files into `CHANGELOG.md`; do not edit that file.
+- Put a changelog entry under a heading such as `### Fixed`, in the form `- **json-codec**: <outcome for a caller>. ([#N](../../issues/N))`, in at most two sentences. A breaking change goes under `### Changed` and starts with `**BREAKING** json-codec:`.
+- CI, lint, test-only, refactor and docs-only changes get no changelog entry.
 - Update the guide in `docs/` in the same change as the behavior it describes.
 
 ## Documentation
