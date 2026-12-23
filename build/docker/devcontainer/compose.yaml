@@ -1,0 +1,28 @@
+# The integration image's service (devcontainer.md §3): read-only, no
+# network, no capabilities, memlock and core limits set.
+x-build: &build
+  context: ../../..
+  dockerfile: build/docker/devcontainer/Dockerfile
+  secrets: [goproxy]
+
+services:
+  integration:
+    image: ${IT_IMAGE:-go-codec-it:local}
+    build:
+      <<: *build
+      target: integration
+    read_only: true
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    ulimits:
+      memlock: 67108864
+      core: 1048576
+    tmpfs:
+      - /tmp:rw,exec,nosuid,nodev,size=3g,mode=1777
+    environment:
+      IT_GO_TAGS: ${IT_GO_TAGS:-integration}
+
+secrets:
+  goproxy:
+    file: ${DEVCONTAINER_GOPROXY_FILE:-/dev/null}

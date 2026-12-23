@@ -42,14 +42,20 @@ all: build
 # Test Targets (Template-based)
 # ==============================================================================
 
-# Run all unit tests
+# Run all unit tests; GO_TEST_PKGS (set by CI's affected-package selection) narrows them.
+GO_TEST_PKGS ?=
 .PHONY: test
+ifeq ($(strip $(GO_TEST_PKGS)),)
 test: $(TEST_TARGETS)
+else
+test: generate generate-examples
+	@go test$(GO_TAGS_FLAG) -race -count=1 $(GO_TEST_PKGS)
+endif
 
 # Generic test target for any package in pkg/
 # Usage: make test-json, make test-cbor, make test-yaml, etc.
 .PHONY: $(TEST_TARGETS)
-$(TEST_TARGETS): test-%:
+$(TEST_TARGETS): test-%: generate generate-examples
 	@echo "Running tests for $*..."
 	@go test$(GO_TAGS_FLAG) -v -race -coverprofile=coverage-$*.out ./pkg/$*
 
@@ -57,9 +63,16 @@ $(TEST_TARGETS): test-%:
 # Integration Test Targets (Template-based)
 # ==============================================================================
 
-# Run all integration tests
-.PHONY: integration-test
-integration-test: $(INTEGRATION_TEST_TARGETS)
+# Run all integration tests in the integration image (docker compose); make docker-build-it builds it.
+.PHONY: integration-test it integration-test-local
+integration-test:
+	@IT_IMAGE='$(IT_IMAGE)' IT_GO_TAGS='$(GO_INTEGRATION_TAGS)' \
+		docker compose -f $(DEVCONTAINER_DIR)/compose.yaml -p '$(IT_PROJECT)' run --rm integration
+
+it: integration-test
+
+# Run all integration tests on the host
+integration-test-local: $(INTEGRATION_TEST_TARGETS)
 
 # Generic integration test target for any package in pkg/
 # Usage: make integration-test-json, make integration-test-cbor, etc.
@@ -73,9 +86,9 @@ $(INTEGRATION_TEST_TARGETS): integration-test-%:
 # Coverage Targets (Template-based)
 # ==============================================================================
 
-# Show coverage for all packages
+# Unit tests with the race detector and per-package coverage, the COVERAGE_THRESHOLD gate, then the FIPS tests
 .PHONY: coverage
-coverage: $(COVERAGE_TARGETS)
+coverage: test-coverage fips-test
 
 # Generic coverage target for any package in pkg/
 # Usage: make coverage-json, make coverage-cbor, etc.
@@ -211,23 +224,27 @@ pkg/protobuf/testdata/%.pb.go: pkg/protobuf/testdata/%.proto
 # Code Quality Targets
 # ==============================================================================
 
-# Linting
+# Linting: gofmt, go vet, golangci-lint and actionlint; GO_LINT_PKGS (set by CI) narrows vet and golangci-lint.
+GO_LINT_PKGS ?= ./...
 .PHONY: lint
-lint:
+lint: generate generate-examples fmt-check
+	@echo "Running go vet..."
+	@go vet$(GO_TAGS_FLAG) $(GO_LINT_PKGS)
 	@echo "Running golangci-lint..."
-	@which golangci-lint > /dev/null || test -f $$(go env GOPATH)/bin/golangci-lint || \
-		(echo "golangci-lint not installed. Install with: curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $$(go env GOPATH)/bin" && exit 1)
-	@(which golangci-lint > /dev/null && golangci-lint run --timeout=5m ./...) || \
-		$$(go env GOPATH)/bin/golangci-lint run --timeout=5m ./...
+	@command -v golangci-lint >/dev/null || test -x $$(go env GOPATH)/bin/golangci-lint || \
+		{ echo "golangci-lint not installed: run make in the toolchain image (make toolchain-image)"; exit 1; }
+	@BIN=$$(command -v golangci-lint || echo $$(go env GOPATH)/bin/golangci-lint); \
+		"$$BIN" run --timeout=5m$(if $(GO_TAGS_LIST), --build-tags=$(GO_TAGS_LIST)) $(GO_LINT_PKGS)
 	@echo "Running actionlint..."
 	@AL=$$(command -v actionlint 2>/dev/null || { test -x $$(go env GOPATH)/bin/actionlint && echo $$(go env GOPATH)/bin/actionlint; }); \
 	test -n "$$AL" || { echo "ERROR: actionlint not installed. Install with: go install github.com/rhysd/actionlint/cmd/actionlint@latest"; exit 1; }; \
 	"$$AL" .github/workflows/*.yml
 
-# Security scanning — the full devops.md §8 suite.
-# gosec, govulncheck, go mod verify, trivy fs, trivy image.
+# Security scanning (devops.md §8): gosec, govulncheck, go mod verify and trivy fs.
+# It runs inside the toolchain image, which has no Docker, so trivy image is its own
+# target; scans.yml scans the integration image with trivy itself.
 .PHONY: security
-security: gosec vuln modverify trivy trivy-image
+security: gosec vuln modverify trivy
 	@echo ""
 	@echo "Security suite passed"
 
@@ -293,11 +310,13 @@ vet:
 # Build Targets
 # ==============================================================================
 
-# Build all packages
+# Build all packages, the FIPS 140 variant and the examples
 .PHONY: build
-build:
+build: generate generate-examples
 	@echo "Building all packages..."
 	@go build$(GO_TAGS_FLAG) ./...
+	@echo "Building all packages (FIPS mode)..."
+	@GOFIPS140=latest go build$(GO_TAGS_FLAG) ./...
 	@echo "Building examples..."
 	@go build$(GO_TAGS_FLAG) -o /tmp/codec-example ./examples/main.go
 	@go build$(GO_TAGS_FLAG) -o /tmp/codec-protobuf-example ./examples/protobuf/...
@@ -328,6 +347,65 @@ docker-examples:
 	@docker build -t go-codec .
 	@echo ""
 	@docker run --rm go-codec make examples
+
+# ==============================================================================
+# Devcontainer Image and CI Gates (handbook devcontainer.md, ci-standard.md)
+# ==============================================================================
+
+DEVCONTAINER_DIR := build/docker/devcontainer
+IMAGE_NAME ?= go-codec
+MODULE_ENV_FILE ?=
+APK_INDEX_SUM ?=
+IT_PROJECT ?= go-codec-it-local
+# Content tags: the toolchain image moves only with its inputs, the integration image with the tree.
+TOOLCHAIN_HASH = $(shell cat $(DEVCONTAINER_DIR)/Dockerfile $(DEVCONTAINER_DIR)/tool-pins.sh .trivy-version go.mod go.sum | sha256sum | cut -c1-16)
+IT_HASH = $(shell { git ls-files -s; printf '%s\n' '$(APK_INDEX_SUM)'; } | sha256sum | cut -c1-16)
+TOOLCHAIN_IMAGE ?= $(IMAGE_NAME)-toolchain:$(TOOLCHAIN_HASH)
+IT_IMAGE ?= $(IMAGE_NAME)-it:$(IT_HASH)
+
+# The module and apt proxies reach the build as BuildKit secrets, never a build argument.
+export GO_BUILD_PROXY
+DEVCONTAINER_GOPROXY = goproxy_file=$$(mktemp) || exit 1; apt_file=$$(mktemp) || exit 1; \
+	trap 'rm -f -- "$$goproxy_file" "$$apt_file"' EXIT; \
+	printf '%s' "$${GO_BUILD_PROXY:-}" > "$$goproxy_file"; \
+	printf '%s' "$${DEVCACHE_APT_PROXY:-}" > "$$apt_file";
+DEVCONTAINER_SECRETS = --secret id=goproxy,src="$$goproxy_file" --secret id=apt_proxy,src="$$apt_file" \
+	$(if $(MODULE_ENV_FILE),--secret id=gomodauth$(comma)src='$(MODULE_ENV_FILE)')
+
+.PHONY: toolchain-hash toolchain-image it-hash it-image docker-build docker-build-toolchain docker-build-it
+toolchain-hash:
+	@echo '$(TOOLCHAIN_HASH)'
+
+toolchain-image:
+	@echo '$(TOOLCHAIN_IMAGE)'
+
+it-hash:
+	@echo '$(IT_HASH)'
+
+it-image:
+	@echo '$(IT_IMAGE)'
+
+docker-build: docker-build-toolchain docker-build-it
+
+docker-build-toolchain:
+	@$(DEVCONTAINER_GOPROXY) \
+	DOCKER_BUILDKIT=1 docker build -f $(DEVCONTAINER_DIR)/Dockerfile --target toolchain \
+		$(DEVCONTAINER_SECRETS) -t '$(TOOLCHAIN_IMAGE)' .
+
+docker-build-it:
+	@$(DEVCONTAINER_GOPROXY) \
+	DOCKER_BUILDKIT=1 docker build -f $(DEVCONTAINER_DIR)/Dockerfile --target integration \
+		$(DEVCONTAINER_SECRETS) -t '$(IT_IMAGE)' .
+
+# Unit tests with the FIPS 140 module enforced (GODEBUG=fips140=only)
+.PHONY: fips-test
+fips-test: generate generate-examples
+	@echo "Running unit tests (FIPS mode)..."
+	@GOFIPS140=latest GODEBUG=fips140=only go test$(GO_TAGS_FLAG) -count=1 -timeout=900s ./...
+
+# Repository gates CI runs in its own job: module integrity against go.sum, offline.
+.PHONY: lint-gates
+lint-gates: modverify
 
 # Alias for backwards compatibility
 .PHONY: docker-ci
@@ -486,7 +564,10 @@ help:
 	@echo "  make fmt                     - Format code"
 	@echo "  make vet                     - Run go vet"
 	@echo "  make lint                    - Run golangci-lint"
-	@echo "  make security                - Run security scans"
+	@echo "  make security                - gosec, govulncheck, go mod verify, trivy fs"
+	@echo "  make trivy-image             - Build the local image and scan it with trivy (needs Docker)"
+	@echo "  make deps-check              - Dependency lag and vulnerability gate (depscheck)"
+	@echo "  make deps-bump               - Move lagging requirements to their latest release"
 	@echo ""
 	@echo "Build:"
 	@echo "  make build                   - Build all packages"
@@ -503,6 +584,20 @@ help:
 SUBMODULE_TAGS := 
 # Builds never resolve through a workspace.
 export GOWORK=off
+
+# deps-check and deps-bump: the shared depscheck tool (scripts/depscheck). scans.yml runs
+# deps-check with DEPS_CHECK_LAG=fail and deps-bump for its one fix PR; DEPS_CHECK_BASE
+# limits the lag check to the lines changed since that commit.
+GO ?= go
+DEPS_CHECK_MODULES ?= .
+GOVULNCHECK ?= govulncheck
+
+.PHONY: deps-check deps-bump
+deps-check:
+	$(GO) run ./scripts/depscheck -go $(GO) $(if $(DEPS_CHECK_BASE),-base $(DEPS_CHECK_BASE)) $(if $(DEPS_CHECK_LAG),-lag $(DEPS_CHECK_LAG)) -vuln -govulncheck $(GOVULNCHECK) $(if $(DEPS_CHECK_VULN_TAGS),-vuln-tags $(DEPS_CHECK_VULN_TAGS)) $(DEPS_CHECK_MODULES)
+
+deps-bump:
+	$(GO) run ./scripts/depscheck -go $(GO) -bump $(DEPS_CHECK_MODULES)
 
 # SUBMODULE_TAGS lists nested modules tagged in lockstep; deps-latest picks the highest tag including -alpha prereleases.
 
