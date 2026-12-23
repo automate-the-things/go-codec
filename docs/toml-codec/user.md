@@ -53,7 +53,7 @@ type ServerConfig struct {
 
 ## Performance
 
-Sample figures; run `make bench-toml` for your hardware.
+Sample figures, first published in December 2025; run `make bench-toml` for your hardware.
 
 | Operation | Time | Memory | Allocs |
 |-----------|------|--------|--------|

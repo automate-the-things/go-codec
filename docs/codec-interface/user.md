@@ -44,6 +44,23 @@ next call. Give each value its own reader.
 To read several values from one stream, frame them yourself or use the format
 library's own decoder.
 
+### Empty input
+
+| Format | `Decode` | `Unmarshal` |
+|--------|----------|-------------|
+| TOML, Protocol Buffers | No error | No error |
+| YAML | `io.EOF` | No error; the destination is unchanged |
+| JSON | `io.EOF` | A syntax error |
+| BSON, CBOR, MessagePack | `io.EOF` | `io.EOF` |
+
+If empty input is invalid for your program, check for it before you decode.
+
+### Reused destinations
+
+Decode into a new variable for each value. Except in Protocol Buffers, which
+clears the message first, a struct field that is absent from the input keeps
+the value it already had.
+
 ## Buffer reuse
 
 `json.NewPool[T]()` and `msgpack.NewPool[T]()` each return their package's
@@ -126,6 +143,14 @@ func NewProtoBuf[T protobuf.ProtoMessage]() (codec.Codec[T], error)
 
 `New` returns standard codecs. For buffer reuse, call `NewPool` in the format
 package. For CBOR options, call [`cbor.NewWithOptions`](../cbor-codec/user.md#decode-strictness).
+
+`New` does not check that `T` suits the format; an unsuitable `T` fails when
+you call the codec. If the format is chosen at run time:
+
+- Use a struct or a map for `T`. TOML and BSON cannot encode a bare scalar or
+  a slice.
+- Give each field a tag for every format you accept. See `Person` in
+  [`examples/main.go`](../../examples/main.go).
 
 `codec.ErrCodecNotSupported` is a struct returned by value, with the rejected
 type in `CodecType`:

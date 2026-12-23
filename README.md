@@ -142,8 +142,16 @@ behavior, buffer reuse, registration, errors, the factory and the buffer pool.
 
 ## Examples
 
-Runnable programs are in [examples/](./examples/); run them with
-`make examples`.
+Runnable programs are in [examples/](./examples/). From the repository root:
+
+```bash
+go run ./examples           # the six other formats, through pkg/factory
+go run ./examples/protobuf  # Protocol Buffers
+```
+
+`make examples` runs both. It needs `protoc` and `protoc-gen-go` if
+`person.proto` has a newer file time than `person.pb.go`, which can happen
+after a clone.
 
 ### Stream Encoding
 
@@ -195,7 +203,7 @@ for _, user := range users {
 
 ## Performance
 
-Sample results (ns/op, lower is better). Run `make bench` for your hardware.
+Sample results, first published in December 2025 (ns/op, lower is better). Run `make bench` for your hardware.
 
 | Format | Marshal | Unmarshal |
 |--------|---------|-----------|
