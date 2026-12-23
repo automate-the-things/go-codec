@@ -14,7 +14,6 @@ linters:
     - unused
     - misspell
     - gocritic
-    - gosec
     - bodyclose
     - whitespace
 
@@ -30,11 +29,6 @@ linters:
       disabled-checks:
         - ifElseChain
 
-    gosec:
-      excludes:
-        # Audited zero-copy []byte/string conversions in pkg/msgpack and pkg/protobuf; gosec in the Makefile and ci.yml excludes the same.
-        - G103
-
     misspell:
       locale: US
 
@@ -49,13 +43,11 @@ linters:
         linters:
           - errcheck
           - gocritic
-          - gosec
           - staticcheck
       - path: testdata/
         linters:
           - errcheck
           - gocritic
-          - gosec
           - staticcheck
           - unused
       # examples/ is demo code: it prints, ignores errors for brevity, and
@@ -64,7 +56,6 @@ linters:
         linters:
           - errcheck
           - gocritic
-          - gosec
 
 # goimports is not enabled: its local-prefix grouping would rewrite the codec self-import in every package; gofmt is the format gate.
 formatters:
