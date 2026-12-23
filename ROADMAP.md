@@ -33,6 +33,7 @@ Gives every consuming project consistent encoding with no in-house dependencies.
 ## Now
 
 - **release-readiness** — the repository is ready for public release — [#27](../../issues/27) — in review
+- **docs-match-main** — the documentation describes what main does today — [#65](../../issues/65) — in progress
 
 ## Next
 
@@ -40,7 +41,6 @@ Nothing queued.
 
 ## Later
 
-- **docs-match-main** — the documentation describes what main does today — [#65](../../issues/65) — open
 - **sbom** — signed SBOM per release artifact and a licence check on every PR — [#62](../../issues/62) — open
 
 ## Future

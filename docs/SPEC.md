@@ -21,20 +21,20 @@ Go projects import it for consistent encoding, and it requires no in-house modul
 
 | Feature | Status | Requirements | Detail |
 |---------|--------|--------------|--------|
-| codec-interface | shipped | Every codec implements `Codec[T]` in [codec.go](../codec.go). `Marshal` and `Unmarshal` work on bytes. `Encode` writes to an `io.Writer` and `Decode` reads from an `io.Reader`. Usage: [codec-interface](codec-interface/user.md). | none |
+| codec-interface | shipped | Every codec implements `Codec[T]` in [codec.go](../codec.go). `Marshal` and `Unmarshal` work on bytes. `Encode` writes to an `io.Writer` and `Decode` reads from an `io.Reader`. Usage: [codec-interface](codec-interface/user.md). | [codec-interface](codec-interface/) |
 | codec-registry | shipped | Importing a codec package registers it in `init()` through `RegisterCodec` ([supported.go](../supported.go)). `SupportedCodecs` returns the registered codecs in sorted order. `IsSupported` reports whether one codec is registered. | none |
 | codec-factory | shipped | `factory.New` selects a codec by `codec.Type` at runtime and returns `ErrCodecNotSupported` for an unregistered type. Importing `pkg/factory` registers all seven codecs. Protocol Buffers uses `factory.NewProtoBuf`; `factory.New` returns an error for it. | none |
-| json-codec | shipped | `pkg/json` encodes and decodes JSON with `json` struct tags. Usage: [json-codec](json-codec/user.md). | none |
-| yaml-codec | shipped | `pkg/yaml` encodes and decodes YAML with `yaml` struct tags. Usage: [yaml-codec](yaml-codec/user.md). | none |
-| toml-codec | shipped | `pkg/toml` encodes and decodes TOML with `toml` struct tags. Usage: [toml-codec](toml-codec/user.md). | none |
-| msgpack-codec | shipped | `pkg/msgpack` encodes and decodes MessagePack with `msgpack` struct tags. Usage: [msgpack-codec](msgpack-codec/user.md). | none |
-| bson-codec | shipped | `pkg/bson` encodes and decodes BSON with `bson` struct tags. Usage: [bson-codec](bson-codec/user.md). | none |
-| cbor-codec | shipped | `pkg/cbor` encodes and decodes CBOR with `cbor` struct tags. `New` uses lenient default options. `NewWithOptions` takes decode and encode options, so a caller can refuse unsafe input. Invalid options fail at construction with an `*OptionsError` that matches `ErrInvalidOptions`. Usage: [cbor-codec](cbor-codec/user.md). | none |
-| protobuf-codec | shipped | `pkg/protobuf` encodes and decodes generated Protocol Buffers messages. The type parameter must implement `proto.Message`. Decoding needs a non-nil destination message. Usage: [protobuf-codec](protobuf-codec/user.md). | none |
+| json-codec | shipped | `pkg/json` encodes and decodes JSON with `json` struct tags. Usage: [json-codec](json-codec/user.md). | [json-codec](json-codec/) |
+| yaml-codec | shipped | `pkg/yaml` encodes and decodes YAML with `yaml` struct tags. Usage: [yaml-codec](yaml-codec/user.md). | [yaml-codec](yaml-codec/) |
+| toml-codec | shipped | `pkg/toml` encodes and decodes TOML with `toml` struct tags. Usage: [toml-codec](toml-codec/user.md). | [toml-codec](toml-codec/) |
+| msgpack-codec | shipped | `pkg/msgpack` encodes and decodes MessagePack with `msgpack` struct tags. Usage: [msgpack-codec](msgpack-codec/user.md). | [msgpack-codec](msgpack-codec/) |
+| bson-codec | shipped | `pkg/bson` encodes and decodes BSON with `bson` struct tags. Usage: [bson-codec](bson-codec/user.md). | [bson-codec](bson-codec/) |
+| cbor-codec | shipped | `pkg/cbor` encodes and decodes CBOR with `cbor` struct tags. `New` uses lenient default options. `NewWithOptions` takes decode and encode options, so a caller can refuse unsafe input. Invalid options fail at construction with an `*OptionsError` that matches `ErrInvalidOptions`. Usage: [cbor-codec](cbor-codec/user.md). | [cbor-codec](cbor-codec/) |
+| protobuf-codec | shipped | `pkg/protobuf` encodes and decodes generated Protocol Buffers messages. The type parameter must implement `proto.Message`. Decoding needs a non-nil destination message. Usage: [protobuf-codec](protobuf-codec/user.md). | [protobuf-codec](protobuf-codec/) |
 | buffer-reuse | shipped | `NewPool` in `pkg/json` and `pkg/msgpack` returns a codec that implements `OptimizedCodec[T]`. `MarshalTo` writes into the caller's buffer and allocates when it is too small. `AppendMarshal` appends to the caller's buffer. `pkg/pool` pools `bytes.Buffer` values and drops those over 64 KiB. | none |
 | docs-index-and-banners | shipped | [docs/README.md](README.md) indexes the codec guides. The index and every guide carry a status banner and a `Last verified:` stamp. | none |
 | release-readiness | in progress | The repository is ready for public release ([#27](../../../issues/27)). The published tree holds no internal addresses, host names, workstation paths or agent context. CI fails a change that adds one. | none |
-| docs-match-main | planned | The SPEC statuses, every `docs/<feature>/` folder, the README, the API and SDK reference and the operator guides describe what main does today ([#65](../../../issues/65)) | none |
+| docs-match-main | in progress | The SPEC statuses and the README describe what main does today ([#65](../../../issues/65)). So do every `docs/<feature>/` folder, the API and SDK reference and the operator guides. | none |
 | sbom | planned | Every release publishes a signed CycloneDX JSON SBOM for each artifact it ships, attached to the GitHub release. The artifacts are the Go module and any container image the project releases. Every PR checks the licences of all resolved dependencies against `docs/licence-allowlist`: MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0, ISC, MPL-2.0 (file-level), and owner-approved exceptions, each with its reason. A licence off the list fails the PR. | none |
 
 ## Interfaces
@@ -47,5 +47,5 @@ Go projects import it for consistent encoding, and it requires no in-house modul
 
 Milestone: [Dev complete](../../../milestone/1).
 
-- Public release readiness ([#27](../../../issues/27)) is merged.
+- Public release readiness ([#27](../../../issues/27)) is closed.
 - CI is green on main.
