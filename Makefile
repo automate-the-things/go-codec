@@ -357,7 +357,7 @@ MODULE_ENV_FILE ?=
 APK_INDEX_SUM ?=
 IT_PROJECT ?= go-codec-it-local
 # Content tags: the toolchain image moves only with its inputs, the integration image with the tree.
-TOOLCHAIN_HASH = $(shell cat $(DEVCONTAINER_DIR)/Dockerfile $(DEVCONTAINER_DIR)/tool-pins.sh go.mod go.sum | sha256sum | cut -c1-16)
+TOOLCHAIN_HASH = $(shell cat $(DEVCONTAINER_DIR)/Dockerfile $(DEVCONTAINER_DIR)/tool-pins.sh .trivy-version go.mod go.sum | sha256sum | cut -c1-16)
 IT_HASH = $(shell { git ls-files -s; printf '%s\n' '$(APK_INDEX_SUM)'; } | sha256sum | cut -c1-16)
 TOOLCHAIN_IMAGE ?= $(IMAGE_NAME)-toolchain:$(TOOLCHAIN_HASH)
 IT_IMAGE ?= $(IMAGE_NAME)-it:$(IT_HASH)
