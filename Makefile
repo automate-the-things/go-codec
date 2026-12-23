@@ -240,10 +240,11 @@ lint: generate generate-examples fmt-check
 	test -n "$$AL" || { echo "ERROR: actionlint not installed. Install with: go install github.com/rhysd/actionlint/cmd/actionlint@latest"; exit 1; }; \
 	"$$AL" .github/workflows/*.yml
 
-# Security scanning — the full devops.md §8 suite.
-# gosec, govulncheck, go mod verify, trivy fs, trivy image.
+# Security scanning (devops.md §8): gosec, govulncheck, go mod verify and trivy fs.
+# It runs inside the toolchain image, which has no Docker, so trivy image is its own
+# target; scans.yml scans the integration image with trivy itself.
 .PHONY: security
-security: gosec vuln modverify trivy trivy-image
+security: gosec vuln modverify trivy
 	@echo ""
 	@echo "Security suite passed"
 
@@ -563,7 +564,10 @@ help:
 	@echo "  make fmt                     - Format code"
 	@echo "  make vet                     - Run go vet"
 	@echo "  make lint                    - Run golangci-lint"
-	@echo "  make security                - Run security scans"
+	@echo "  make security                - gosec, govulncheck, go mod verify, trivy fs"
+	@echo "  make trivy-image             - Build the local image and scan it with trivy (needs Docker)"
+	@echo "  make deps-check              - Dependency lag and vulnerability gate (depscheck)"
+	@echo "  make deps-bump               - Move lagging requirements to their latest release"
 	@echo ""
 	@echo "Build:"
 	@echo "  make build                   - Build all packages"
@@ -580,6 +584,20 @@ help:
 SUBMODULE_TAGS := 
 # Builds never resolve through a workspace.
 export GOWORK=off
+
+# deps-check and deps-bump: the shared depscheck tool (scripts/depscheck). scans.yml runs
+# deps-check with DEPS_CHECK_LAG=fail and deps-bump for its one fix PR; DEPS_CHECK_BASE
+# limits the lag check to the lines changed since that commit.
+GO ?= go
+DEPS_CHECK_MODULES ?= .
+GOVULNCHECK ?= govulncheck
+
+.PHONY: deps-check deps-bump
+deps-check:
+	$(GO) run ./scripts/depscheck -go $(GO) $(if $(DEPS_CHECK_BASE),-base $(DEPS_CHECK_BASE)) $(if $(DEPS_CHECK_LAG),-lag $(DEPS_CHECK_LAG)) -vuln -govulncheck $(GOVULNCHECK) $(if $(DEPS_CHECK_VULN_TAGS),-vuln-tags $(DEPS_CHECK_VULN_TAGS)) $(DEPS_CHECK_MODULES)
+
+deps-bump:
+	$(GO) run ./scripts/depscheck -go $(GO) -bump $(DEPS_CHECK_MODULES)
 
 # SUBMODULE_TAGS lists nested modules tagged in lockstep; deps-latest picks the highest tag including -alpha prereleases.
 
