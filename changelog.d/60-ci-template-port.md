@@ -1,5 +1,0 @@
-- ci: `ci.yml` is the handbook CI template v1.86.3 (coverage threshold 95); every job runs in the devcontainer toolchain image (#60)
-- build: `build/docker/devcontainer/` adds the base, toolchain and integration images with one tool pin file; `make docker-build-toolchain`, `docker-build-it`, `toolchain-image` and `it-image` build and name them (#60)
-- build: `make coverage` runs the race unit tests with the threshold gate and the FIPS tests, `make build` adds the FIPS build, `make lint` adds gofmt and go vet, and `make integration-test` runs in the integration image; the host run is `make integration-test-local` (#60)
-- ci: `nightly.yml` (v1.14) and `scans.yml` (v1.1.1) run gosec, govulncheck, `go mod verify`, the Trivy file scan and the Trivy image scan every night on main, with the dependency bump PR and one `security` issue for findings (#60)
-- build: the toolchain image carries trivy at `.trivy-version`, checksum-pinned in `tool-pins.sh`; `make deps-check` and `make deps-bump` run `scripts/depscheck`; `make security` no longer runs `trivy-image`, which stays its own target (#60)
