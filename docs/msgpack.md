@@ -1,6 +1,6 @@
 # MessagePack Codec
 
-> **Status: REFERENCE** · Last verified: 2026-10-09
+> **Status: REFERENCE** · Last verified: 2026-12-23
 > As-built usage of the MessagePack codec in `pkg/msgpack/`. The code is authoritative.
 
 MessagePack is an efficient binary serialization format.
@@ -11,18 +11,24 @@ MessagePack is an efficient binary serialization format.
 import "github.com/jeremyhahn/go-codec/pkg/msgpack"
 ```
 
-Importing the package registers the codec in `init()`; no build tags are
-needed. Import only the codec packages you use: Go links just those.
+Importing the package [registers](core.md#registration) `codec.MsgPack`.
 
 ## Usage
 
 ```go
-// Standard codec
-codec := msgpack.New[MyStruct]()
+c := msgpack.New[Event]()
 
-// With buffer reuse (high-performance)
-codec := msgpack.NewPool[MyStruct]()
+data, err := c.Marshal(event)
+if err != nil {
+    return err
+}
+
+var result Event
+err = c.Unmarshal(data, &result)
 ```
+
+`Unmarshal` decodes the first value and ignores any bytes after it. `Decode`
+may buffer past the value. See [stream behavior](core.md#stream-behavior).
 
 ## Struct Tags
 
@@ -37,22 +43,26 @@ type Event struct {
 }
 ```
 
-## Buffer Reuse Methods
+## Buffer Reuse
 
-For high-throughput scenarios, use `NewPool()`:
+`msgpack.NewPool[T]()` returns a `*msgpack.OptimizedCodec[T]`: the standard
+codec plus `MarshalTo`, `AppendMarshal` and `UnmarshalFrom`.
 
 ```go
-codec := msgpack.NewPool[MyStruct]()
+c := msgpack.NewPool[Event]()
 buf := make([]byte, 0, 1024)
 
-for _, item := range items {
-    buf = buf[:0]
-    result, err := codec.MarshalTo(buf, item)
-    send(result)
-}
+out, err := c.MarshalTo(buf, event)      // overwrites buf
+out, err = c.AppendMarshal(out, event2)  // appends
+err = c.UnmarshalFrom(data, &event, nil) // the scratch argument is ignored
 ```
 
+The buffer rules and a loop example are in
+[buffer reuse](core.md#buffer-reuse).
+
 ## Performance
+
+Sample figures; run `make bench-msgpack` for your hardware.
 
 | Operation | Time | Memory | Allocs |
 |-----------|------|--------|--------|
@@ -63,6 +73,3 @@ for _, item := range items {
 ## Notes
 
 - Uses `github.com/vmihailenco/msgpack/v5`
-- Binary encoding, typically smaller than JSON
-- Unmarshal is faster than JSON in the tables here and in `docs/json.md`
-- Good for network protocols and caching

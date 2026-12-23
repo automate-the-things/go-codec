@@ -1,6 +1,6 @@
 # JSON Codec
 
-> **Status: REFERENCE** · Last verified: 2026-10-09
+> **Status: REFERENCE** · Last verified: 2026-12-23
 > As-built usage of the JSON codec in `pkg/json/`. The code is authoritative.
 
 JSON (JavaScript Object Notation) is a lightweight text-based data format.
@@ -11,18 +11,24 @@ JSON (JavaScript Object Notation) is a lightweight text-based data format.
 import "github.com/jeremyhahn/go-codec/pkg/json"
 ```
 
-Importing the package registers the codec in `init()`; no build tags are
-needed. Import only the codec packages you use: Go links just those.
+Importing the package [registers](core.md#registration) `codec.JSON`.
 
 ## Usage
 
 ```go
-// Standard codec
-codec := json.New[MyStruct]()
+c := json.New[User]()
 
-// With buffer reuse (high-performance)
-codec := json.NewPool[MyStruct]()
+data, err := c.Marshal(user)
+if err != nil {
+    return err
+}
+
+var result User
+err = c.Unmarshal(data, &result)
 ```
+
+`Encode` writes a newline after the value; `Marshal` does not. `Decode` reads
+one value and may buffer past it. See [stream behavior](core.md#stream-behavior).
 
 ## Struct Tags
 
@@ -30,35 +36,33 @@ Use the `json` tag to control field names and behavior:
 
 ```go
 type User struct {
-    ID        int    `json:"id"`
-    Name      string `json:"name"`
-    Email     string `json:"email,omitempty"` // omit if empty
-    Internal  string `json:"-"`               // skip field
+    ID       int    `json:"id"`
+    Name     string `json:"name"`
+    Email    string `json:"email,omitempty"` // omit if empty
+    Internal string `json:"-"`               // skip field
 }
 ```
 
-## Buffer Reuse Methods
+## Buffer Reuse
 
-For high-throughput scenarios, use `NewPool()` to access buffer reuse methods:
+`json.NewPool[T]()` returns a `*json.OptimizedCodec[T]`: the standard codec
+plus `MarshalTo`, `AppendMarshal` and `UnmarshalFrom`.
 
 ```go
-codec := json.NewPool[MyStruct]()
+c := json.NewPool[User]()
 buf := make([]byte, 0, 1024)
 
-// Reuse buffer across operations
-for _, item := range items {
-    buf = buf[:0]
-    result, err := codec.MarshalTo(buf, item)
-    process(result)
-}
+out, err := c.MarshalTo(buf, user)      // overwrites buf
+out, err = c.AppendMarshal(out, user2)  // appends, with no separator
+err = c.UnmarshalFrom(data, &user, nil) // the scratch argument is ignored
 ```
 
-Available methods:
-- `MarshalTo(buf, data)` - Marshal into provided buffer
-- `AppendMarshal(buf, data)` - Append marshaled data to buffer
-- `UnmarshalFrom(data, v, scratch)` - Unmarshal with scratch buffer
+No newline is added by `MarshalTo` or `AppendMarshal`. The buffer rules and a
+loop example are in [buffer reuse](core.md#buffer-reuse).
 
 ## Performance
+
+Sample figures; run `make bench-json` for your hardware.
 
 | Operation | Time | Memory | Allocs |
 |-----------|------|--------|--------|
@@ -69,5 +73,3 @@ Available methods:
 ## Notes
 
 - Uses Go's standard `encoding/json` package
-- Supports all standard JSON types
-- UTF-8 encoded output

@@ -1,6 +1,6 @@
 # BSON Codec
 
-> **Status: REFERENCE** · Last verified: 2026-10-09
+> **Status: REFERENCE** · Last verified: 2026-12-23
 > As-built usage of the BSON codec in `pkg/bson/`. The code is authoritative.
 
 BSON (Binary JSON) is the binary format used by MongoDB.
@@ -11,32 +11,43 @@ BSON (Binary JSON) is the binary format used by MongoDB.
 import "github.com/jeremyhahn/go-codec/pkg/bson"
 ```
 
-Importing the package registers the codec in `init()`; no build tags are
-needed. Import only the codec packages you use: Go links just those.
+Importing the package [registers](core.md#registration) `codec.BSON`.
 
 ## Usage
 
 ```go
-codec := bson.New[MyStruct]()
+c := bson.New[Document]()
 
-data, err := codec.Marshal(myStruct)
-err = codec.Unmarshal(data, &result)
+data, err := c.Marshal(doc)
+if err != nil {
+    return err
+}
+
+var result Document
+err = c.Unmarshal(data, &result)
 ```
+
+`T` must encode to a BSON document: use a struct or a map, not a bare scalar.
+
+`Decode` reads until EOF. See [stream behavior](core.md#stream-behavior).
 
 ## Struct Tags
 
-Use the `bson` tag to control field names:
+Use the `bson` tag to control field names. Without a tag, the name is the
+field name in lower case.
 
 ```go
 type Document struct {
-    ID        string `bson:"_id"`
-    Name      string `bson:"name"`
-    CreatedAt int64  `bson:"created_at"`
+    ID        string   `bson:"_id"`
+    Name      string   `bson:"name"`
+    CreatedAt int64    `bson:"created_at"`
     Tags      []string `bson:"tags,omitempty"`
 }
 ```
 
 ## Performance
+
+Sample figures; run `make bench-bson` for your hardware.
 
 | Operation | Time | Memory | Allocs |
 |-----------|------|--------|--------|
@@ -45,7 +56,5 @@ type Document struct {
 
 ## Notes
 
-- Uses `go.mongodb.org/mongo-driver/bson`
-- Native MongoDB format
-- Supports MongoDB-specific types (ObjectID, Timestamp, etc.)
-- Larger than MessagePack for general data
+- Uses `go.mongodb.org/mongo-driver/bson` (driver v1)
+- MongoDB-specific types such as `ObjectID` and `Timestamp` come from the driver's `bson/primitive` package
