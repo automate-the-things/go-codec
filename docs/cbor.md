@@ -1,9 +1,10 @@
 # CBOR Codec
 
-> **Status: REFERENCE** · Last verified: 2026-10-09
+> **Status: REFERENCE** · Last verified: 2026-12-23
 > As-built usage of the CBOR codec in `pkg/cbor/`. The code is authoritative.
 
-CBOR (Concise Binary Object Representation) is a compact binary data format.
+CBOR (Concise Binary Object Representation, RFC 8949) is a compact binary data
+format.
 
 ## Import
 
@@ -11,39 +12,58 @@ CBOR (Concise Binary Object Representation) is a compact binary data format.
 import "github.com/jeremyhahn/go-codec/pkg/cbor"
 ```
 
-Importing the package registers the codec in `init()`; no build tags are
-needed. Import only the codec packages you use: Go links just those.
+Importing the package [registers](core.md#registration) `codec.CBOR`.
 
 ## Usage
 
 ```go
-codec := cbor.New[MyStruct]()
+c := cbor.New[Message]()
 
-data, err := codec.Marshal(myStruct)
-err = codec.Unmarshal(data, &result)
+data, err := c.Marshal(msg)
+if err != nil {
+    return err
+}
+
+var result Message
+err = c.Unmarshal(data, &result)
 ```
+
+`Unmarshal` rejects input with bytes after the first data item. `Decode` does
+not check for them. See [stream behavior](core.md#stream-behavior).
 
 ## Decode strictness
 
 `New` uses fxamacker/cbor's default options, which are lenient: a duplicate
 map key is accepted without error, and which value is retained depends on the
-destination type; indefinite-length items and tags are accepted. For attacker-controlled input, such as evidence inside a
-peer-supplied certificate, build the codec from explicit options:
+destination type; indefinite-length items and tags are accepted. For
+attacker-controlled input, such as evidence inside a peer-supplied
+certificate, build the codec from explicit options:
+
+```go
+func NewWithOptions[T any](dec cbor.DecOptions, enc cbor.EncOptions) (*Codec[T], error)
+```
+
+`DecOptions` and `EncOptions` are the types from
+`github.com/fxamacker/cbor/v2`. Import it under another name, because both
+packages are called `cbor`:
 
 ```go
 import fxcbor "github.com/fxamacker/cbor/v2"
 
 c, err := cbor.NewWithOptions[Claims](fxcbor.DecOptions{
     DupMapKey:       fxcbor.DupMapKeyEnforcedAPF, // refuse duplicate keys
-    IndefLength:     fxcbor.IndefLengthForbidden,  // reject indefinite-length items
-    TagsMd:          fxcbor.TagsForbidden,         // where the container identifies the content
-    UTF8:            fxcbor.UTF8RejectInvalid,
-    MaxNestedLevels: 16,                           // caller-set bound (4..65535)
+    IndefLength:     fxcbor.IndefLengthForbidden, // reject indefinite-length items
+    TagsMd:          fxcbor.TagsForbidden,        // where the container identifies the content
+    UTF8:            fxcbor.UTF8RejectInvalid,    // also the default
+    MaxNestedLevels: 16,                          // 4 to 65535; the default is 32
 }, fxcbor.CoreDetEncOptions())
 if err != nil {
-    // *cbor.OptionsError; errors.Is(err, cbor.ErrInvalidOptions) is true
+    return err // *cbor.OptionsError
 }
 ```
+
+The options apply to all four codec methods. They are checked once, at
+construction: invalid options return an error and a nil codec.
 
 These options do not enforce canonical (deterministic) input: a value with a
 non-shortest encoding, such as integer 1 as `18 01` instead of `01`, is still
@@ -53,8 +73,16 @@ re-encoding of the decoded value. With `DupMapKeyEnforcedAPF`, a
 `*fxcbor.DupMapKeyError` may leave the destination partially filled; discard
 it on error.
 
-The modes are built once, at construction. Invalid options return an error
-and a nil codec, so a misconfigured codec never reaches input.
+### Option errors
+
+`NewWithOptions` returns a `*cbor.OptionsError`:
+
+| Member | Meaning |
+|--------|---------|
+| `Mode` | `"decode"` or `"encode"`: which options were invalid |
+| `Err` | The cause from fxamacker/cbor; also returned by `Unwrap` |
+
+`errors.Is(err, cbor.ErrInvalidOptions)` is true for every `*OptionsError`.
 
 ## Struct Tags
 
@@ -70,6 +98,8 @@ type Message struct {
 
 ## Performance
 
+Sample figures; run `make bench-cbor` for your hardware.
+
 | Operation | Time | Memory | Allocs |
 |-----------|------|--------|--------|
 | Marshal | 668 ns/op | 144 B/op | 2 |
@@ -78,7 +108,3 @@ type Message struct {
 ## Notes
 
 - Uses `github.com/fxamacker/cbor/v2`
-- IETF standard (RFC 8949)
-- Very compact encoding
-- Good for IoT, embedded systems, and constrained environments
-- Supports streaming and indefinite-length items
