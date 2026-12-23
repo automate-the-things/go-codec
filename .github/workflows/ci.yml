@@ -12,6 +12,11 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  # The merge queue's run: every job and CI Gate run on it, as on a pull
+  # request (template v1.86 trigger). Its ref is the queue branch, so the
+  # concurrency group below never cancels a pull request's run.
+  merge_group:
+    types: [checks_requested]
   # Gitea has no API to re-run a finished run, so a run that failed for the
   # runner's own reasons can only be repeated by inventing a commit unless the
   # workflow can be dispatched by hand (ci-template v1.3).
