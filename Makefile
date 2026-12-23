@@ -1,11 +1,14 @@
 # Makefile for go-codec; every package under pkg/ is discovered automatically.
 
 # No codec build tags: importing a codec package registers it, so every target builds without -tags.
-# CI may pass extra tags: make build GO_BUILD_TAGS=a,b adds -tags=a,b to the go commands.
+# CI may pass extra tags, space or comma separated: make build GO_BUILD_TAGS='a b' adds -tags=a,b.
 GO_BUILD_TAGS ?=
 comma := ,
-GO_TAGS_FLAG = $(if $(GO_BUILD_TAGS), -tags=$(GO_BUILD_TAGS))
-GO_INTEGRATION_TAGS = integration$(if $(GO_BUILD_TAGS),$(comma)$(GO_BUILD_TAGS))
+empty :=
+space := $(empty) $(empty)
+GO_TAGS_LIST = $(subst $(space),$(comma),$(strip $(subst $(comma),$(space),$(GO_BUILD_TAGS))))
+GO_TAGS_FLAG = $(if $(GO_TAGS_LIST), -tags=$(GO_TAGS_LIST))
+GO_INTEGRATION_TAGS = integration$(if $(GO_TAGS_LIST),$(comma)$(GO_TAGS_LIST))
 
 # ==============================================================================
 # Package Discovery
