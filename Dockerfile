@@ -1,5 +1,5 @@
 # Development and examples image on alpine.
-FROM golang:1.27.2-alpine
+FROM golang:1.27.5-alpine
 
 # apk upgrade first so a pinned base picks up fixed packages.
 RUN apk upgrade --no-cache && \
