@@ -1,6 +1,6 @@
 # go-codec specification
 
-> **Status: NORMATIVE** · Scope: go-codec · Last verified: 2026-12-23
+> **Status: NORMATIVE** · Scope: go-codec · Last verified: 2026-12-26
 > Conflicts with this document are defects. Fix them here first.
 
 ## Purpose
@@ -35,7 +35,7 @@ Go projects import it for consistent encoding, and it requires no in-house modul
 | docs-index-and-banners | shipped | [docs/README.md](README.md) indexes the codec guides. The index and every guide carry a status banner and a `Last verified:` stamp. | none |
 | release-readiness | in progress | The repository is ready for public release ([#27](../../../issues/27)). The published tree holds no internal addresses, host names, workstation paths or local agent settings. CI fails a change that adds one. | none |
 | docs-match-main | shipped | The SPEC statuses and the README describe what main does today ([#65](../../../issues/65)). So do every `docs/<feature>/` folder, the API and SDK reference and the operator guides. | none |
-| sbom | planned | Every release publishes a signed CycloneDX JSON SBOM for each artifact it ships, attached to the GitHub release. The artifacts are the Go module and any container image the project releases. Every PR checks the licences of all resolved dependencies against `docs/licence-allowlist`: MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0, ISC, MPL-2.0 (file-level), and owner-approved exceptions, each with its reason. A licence off the list fails the PR ([#62](../../../issues/62)). | none |
+| sbom | planned | Every release publishes a signed CycloneDX JSON SBOM for each artifact it ships, attached to the GitHub release. The artifacts are the Go module and any container image the project releases. Every PR checks the licences of all resolved dependencies against `docs/licence-allowlist`: MIT, BSD-2-Clause, BSD-3-Clause, Apache-2.0, ISC, MPL-2.0 (file-level), and owner-approved exceptions, each with its reason. AGPL, GPL and LGPL are never on the list, and go-codec itself stays Apache-2.0. A licence off the list fails the PR ([#62](../../../issues/62)). | none |
 
 ## Interfaces
 

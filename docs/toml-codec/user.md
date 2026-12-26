@@ -1,7 +1,7 @@
 # TOML Codec
 
-> **Status: REFERENCE** · Last verified: 2026-12-23
-> As-built usage of the TOML codec in `pkg/toml/`. The code is authoritative.
+> **Status: NORMATIVE** · Last verified: 2026-12-26
+> Usage of the TOML codec in `pkg/toml/`. A difference between this guide and the code is a defect.
 
 TOML (Tom's Obvious, Minimal Language) is a configuration file format.
 
@@ -54,7 +54,7 @@ type ServerConfig struct {
 
 ## Performance
 
-Sample figures, first published in December 2025; run `make bench-toml` for your hardware.
+Sample figures; run `make bench-toml` for your hardware.
 
 | Operation | Time | Memory | Allocs |
 |-----------|------|--------|--------|

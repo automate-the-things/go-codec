@@ -1,7 +1,7 @@
 # Core API
 
-> **Status: REFERENCE** · Last verified: 2026-12-23
-> As-built description of the interfaces in the root package `codec` and the behavior all codecs share. The code is authoritative.
+> **Status: NORMATIVE** · Last verified: 2026-12-26
+> Description of the interfaces in the root package `codec` and the behavior all codecs share. A difference between this guide and the code is a defect.
 
 ## Interfaces
 

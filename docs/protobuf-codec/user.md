@@ -1,7 +1,7 @@
 # Protocol Buffers Codec
 
-> **Status: REFERENCE** · Last verified: 2026-12-23
-> As-built usage of the Protocol Buffers codec in `pkg/protobuf/`. The code is authoritative.
+> **Status: NORMATIVE** · Last verified: 2026-12-26
+> Usage of the Protocol Buffers codec in `pkg/protobuf/`. A difference between this guide and the code is a defect.
 
 Protocol Buffers (protobuf) is Google's binary serialization format.
 
@@ -74,7 +74,7 @@ A runnable program is in [`examples/protobuf`](../../examples/protobuf/main.go).
 
 ## Performance
 
-Sample figures, first published in December 2025; run `make bench-protobuf` for your hardware. The benchmark
+Sample figures; run `make bench-protobuf` for your hardware. The benchmark
 message has three fields; the other formats' benchmarks use a five-field struct.
 
 | Operation | Time | Memory | Allocs |

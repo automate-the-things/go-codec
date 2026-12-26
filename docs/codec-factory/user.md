@@ -1,7 +1,7 @@
 # Codec factory
 
-> **Status: REFERENCE** · Last verified: 2026-12-23
-> As-built usage of `pkg/factory/`. The code is authoritative.
+> **Status: NORMATIVE** · Last verified: 2026-12-26
+> Usage of `pkg/factory/`. A difference between this guide and the code is a defect.
 
 Package `factory` (`github.com/jeremyhahn/go-codec/pkg/factory`) builds a codec
 from a `codec.Type` chosen at run time. Importing it links all seven formats.

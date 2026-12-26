@@ -1,7 +1,7 @@
 # CBOR Codec
 
-> **Status: REFERENCE** · Last verified: 2026-12-23
-> As-built usage of the CBOR codec in `pkg/cbor/`. The code is authoritative.
+> **Status: NORMATIVE** · Last verified: 2026-12-26
+> Usage of the CBOR codec in `pkg/cbor/`. A difference between this guide and the code is a defect.
 
 CBOR (Concise Binary Object Representation, RFC 8949) is a compact binary data
 format.
@@ -101,7 +101,7 @@ type Message struct {
 
 ## Performance
 
-Sample figures, first published in December 2025; run `make bench-cbor` for your hardware.
+Sample figures; run `make bench-cbor` for your hardware.
 
 | Operation | Time | Memory | Allocs |
 |-----------|------|--------|--------|

@@ -1,7 +1,7 @@
 # MessagePack Codec
 
-> **Status: REFERENCE** · Last verified: 2026-12-23
-> As-built usage of the MessagePack codec in `pkg/msgpack/`. The code is authoritative.
+> **Status: NORMATIVE** · Last verified: 2026-12-26
+> Usage of the MessagePack codec in `pkg/msgpack/`. A difference between this guide and the code is a defect.
 
 MessagePack is an efficient binary serialization format.
 
@@ -65,7 +65,7 @@ loop example are in [buffer reuse](../buffer-reuse/user.md).
 
 ## Performance
 
-Sample figures, first published in December 2025; run `make bench-msgpack` for your hardware.
+Sample figures; run `make bench-msgpack` for your hardware.
 
 | Operation | Time | Memory | Allocs |
 |-----------|------|--------|--------|

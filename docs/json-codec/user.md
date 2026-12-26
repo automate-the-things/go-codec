@@ -1,7 +1,7 @@
 # JSON Codec
 
-> **Status: REFERENCE** · Last verified: 2026-12-23
-> As-built usage of the JSON codec in `pkg/json/`. The code is authoritative.
+> **Status: NORMATIVE** · Last verified: 2026-12-26
+> Usage of the JSON codec in `pkg/json/`. A difference between this guide and the code is a defect.
 
 JSON (JavaScript Object Notation) is a lightweight text-based data format.
 
@@ -66,7 +66,7 @@ loop example are in [buffer reuse](../buffer-reuse/user.md).
 
 ## Performance
 
-Sample figures, first published in December 2025; run `make bench-json` for your hardware.
+Sample figures; run `make bench-json` for your hardware.
 
 | Operation | Time | Memory | Allocs |
 |-----------|------|--------|--------|

@@ -1,7 +1,7 @@
 # YAML Codec
 
-> **Status: REFERENCE** · Last verified: 2026-12-23
-> As-built usage of the YAML codec in `pkg/yaml/`. The code is authoritative.
+> **Status: NORMATIVE** · Last verified: 2026-12-26
+> Usage of the YAML codec in `pkg/yaml/`. A difference between this guide and the code is a defect.
 
 YAML (YAML Ain't Markup Language) is a human-readable data serialization format.
 
@@ -48,7 +48,7 @@ type Config struct {
 
 ## Performance
 
-Sample figures, first published in December 2025; run `make bench-yaml` for your hardware.
+Sample figures; run `make bench-yaml` for your hardware.
 
 | Operation | Time | Memory | Allocs |
 |-----------|------|--------|--------|

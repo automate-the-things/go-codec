@@ -1,6 +1,6 @@
 # go-codec
 
-> **Status: REFERENCE** · Last verified: 2026-12-23
+> **Status: REFERENCE** · Last verified: 2026-12-26
 > Overview of the go-codec library. The code is authoritative.
 
 A generic codec library for Go with a unified API across multiple serialization formats, for programs that read or write more than one format or choose the format at run time.
@@ -206,7 +206,7 @@ for _, user := range users {
 
 ## Performance
 
-Sample results, first published in December 2025 (ns/op, lower is better). Run `make bench` for your hardware.
+Sample results (ns/op, lower is better). Run `make bench` for your hardware.
 
 | Format | Marshal | Unmarshal |
 |--------|---------|-----------|

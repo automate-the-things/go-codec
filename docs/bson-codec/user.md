@@ -1,7 +1,7 @@
 # BSON Codec
 
-> **Status: REFERENCE** · Last verified: 2026-12-23
-> As-built usage of the BSON codec in `pkg/bson/`. The code is authoritative.
+> **Status: NORMATIVE** · Last verified: 2026-12-26
+> Usage of the BSON codec in `pkg/bson/`. A difference between this guide and the code is a defect.
 
 BSON (Binary JSON) is the binary format used by MongoDB.
 
@@ -49,7 +49,7 @@ type Document struct {
 
 ## Performance
 
-Sample figures, first published in December 2025; run `make bench-bson` for your hardware.
+Sample figures; run `make bench-bson` for your hardware.
 
 | Operation | Time | Memory | Allocs |
 |-----------|------|--------|--------|

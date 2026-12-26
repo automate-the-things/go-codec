@@ -1,7 +1,7 @@
 # Buffer reuse
 
-> **Status: REFERENCE** · Last verified: 2026-12-23
-> As-built usage of `OptimizedCodec[T]` in `pkg/json/` and `pkg/msgpack/`, and of `pkg/pool/`. The code is authoritative.
+> **Status: NORMATIVE** · Last verified: 2026-12-26
+> Usage of `OptimizedCodec[T]` in `pkg/json/` and `pkg/msgpack/`, and of `pkg/pool/`. A difference between this guide and the code is a defect.
 
 `json.NewPool[T]()` and `msgpack.NewPool[T]()` each return their package's
 `*OptimizedCodec[T]`, which implements `codec.OptimizedCodec[T]`. The other

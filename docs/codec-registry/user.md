@@ -1,7 +1,7 @@
 # Codec registry
 
-> **Status: REFERENCE** · Last verified: 2026-12-23
-> As-built usage of the codec registry in the root package `codec` (`supported.go`). The code is authoritative.
+> **Status: NORMATIVE** · Last verified: 2026-12-26
+> Usage of the codec registry in the root package `codec` (`supported.go`). A difference between this guide and the code is a defect.
 
 A format package registers its type in `init()`, so a type is registered when
 the program imports its package, directly or through another package. The root
