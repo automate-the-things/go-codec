@@ -1,7 +1,7 @@
 # TOML Codec
 
-> **Status: REFERENCE** · Last verified: 2026-12-23
-> As-built usage of the TOML codec in `pkg/toml/`. The code is authoritative.
+> **Status: NORMATIVE** · Last verified: 2026-12-26
+> Usage of the TOML codec in `pkg/toml/`. A difference between this guide and the code is a defect.
 
 TOML (Tom's Obvious, Minimal Language) is a configuration file format.
 
@@ -11,7 +11,7 @@ TOML (Tom's Obvious, Minimal Language) is a configuration file format.
 import "github.com/jeremyhahn/go-codec/pkg/toml"
 ```
 
-Importing the package [registers](../codec-interface/user.md#registration) `codec.TOML`.
+Importing the package [registers](../codec-registry/user.md) `codec.TOML`.
 
 ## Usage
 
@@ -27,7 +27,8 @@ var result Config
 err = c.Unmarshal(data, &result)
 ```
 
-A TOML document is a table, so use a struct or a map for `T`.
+A TOML document is a table, so use a struct or a map for `T`. For a bare
+scalar or a slice of scalars, `Marshal` returns invalid TOML and no error.
 
 `Decode` reads until EOF. See [stream behavior](../codec-interface/user.md#stream-behavior).
 
@@ -53,7 +54,7 @@ type ServerConfig struct {
 
 ## Performance
 
-Sample figures, first published in December 2025; run `make bench-toml` for your hardware.
+Sample figures; run `make bench-toml` for your hardware.
 
 | Operation | Time | Memory | Allocs |
 |-----------|------|--------|--------|
