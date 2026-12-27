@@ -1,6 +1,7 @@
 package codec
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -26,6 +27,23 @@ func TestRegisterCodec(t *testing.T) {
 	}
 	if !found {
 		t.Errorf("Expected test codec to appear in SupportedCodecs()")
+	}
+}
+
+func TestSupportedCodecs_Sorted(t *testing.T) {
+	registered := []Type{"sort_f", "sort_b", "sort_h", "sort_d", "sort_a", "sort_g", "sort_c", "sort_e"}
+	for _, c := range registered {
+		RegisterCodec(c)
+	}
+
+	supported := SupportedCodecs()
+	for _, c := range registered {
+		if !slices.Contains(supported, c) {
+			t.Errorf("SupportedCodecs() = %v, want it to contain %q", supported, c)
+		}
+	}
+	if !slices.IsSorted(supported) {
+		t.Errorf("SupportedCodecs() = %v, want sorted order", supported)
 	}
 }
 

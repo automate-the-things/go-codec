@@ -1,8 +1,6 @@
 package msgpack
 
 import (
-	"bytes"
-
 	"github.com/jeremyhahn/go-codec/pkg/pool"
 	"github.com/vmihailenco/msgpack/v5"
 )
@@ -64,8 +62,5 @@ func (c *OptimizedCodec[T]) AppendMarshal(buf []byte, data T) ([]byte, error) {
 
 // UnmarshalFrom unmarshals data into v. The scratch buffer is ignored; pass nil.
 func (c *OptimizedCodec[T]) UnmarshalFrom(data []byte, v *T, scratch []byte) error {
-	// Use bytes.Reader from the data directly to avoid allocation
-	reader := bytes.NewReader(data)
-	decoder := msgpack.NewDecoder(reader)
-	return decoder.Decode(v)
+	return c.Unmarshal(data, v)
 }

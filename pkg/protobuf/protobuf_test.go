@@ -92,6 +92,39 @@ func TestCodec_Unmarshal_Invalid(t *testing.T) {
 	}
 }
 
+func TestCodec_NilDestination(t *testing.T) {
+	codec := New[*testdata.TestMessage]()
+	encoded, err := codec.Marshal(&testdata.TestMessage{Name: "Jane Doe"})
+	if err != nil {
+		t.Fatalf("Marshal failed: %v", err)
+	}
+
+	mustPanic := func(t *testing.T, decode func(dst **testdata.TestMessage) error) {
+		t.Helper()
+		defer func() {
+			if recover() == nil {
+				t.Error("expected a panic for a nil destination message")
+			}
+		}()
+		var dst *testdata.TestMessage
+		err := decode(&dst)
+		t.Logf("returned error %v, destination %v", err, dst)
+	}
+
+	for name, data := range map[string][]byte{"message": encoded, "empty input": nil} {
+		t.Run("Unmarshal "+name, func(t *testing.T) {
+			mustPanic(t, func(dst **testdata.TestMessage) error {
+				return codec.Unmarshal(data, dst)
+			})
+		})
+		t.Run("Decode "+name, func(t *testing.T) {
+			mustPanic(t, func(dst **testdata.TestMessage) error {
+				return codec.Decode(bytes.NewReader(data), dst)
+			})
+		})
+	}
+}
+
 func TestCodec_Encode(t *testing.T) {
 	codec := New[*testdata.TestMessage]()
 	data := &testdata.TestMessage{
