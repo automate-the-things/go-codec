@@ -26,10 +26,13 @@ func New[T any]() *Codec[T] {
 // A TOML document is a table, so T must be a struct or a map: a bare scalar or a
 // slice of scalars produces invalid TOML without an error.
 //
-// It returns an error if data holds a channel, a function, a complex number, a map
-// with non-string keys or a slice with a nil element. Invalid UTF-8 in a string and
-// integers above the int64 maximum are written without an error, but Decode rejects
-// them.
+// It returns an error if it has to encode a channel, a function, a complex number, a
+// non-nil map with non-string keys or a slice with a nil element.
+// Fields that it skips, such as those that are unexported or tagged `toml:"-"`, are
+// left out without an error, but omitempty does not skip a nil channel or function.
+// A type with a MarshalTOML or MarshalText method encodes as that method decides.
+// Invalid UTF-8 in a string and integers above the int64 maximum are written without
+// an error, but Decode rejects them.
 func (c *Codec[T]) Encode(w io.Writer, data T) error {
 	encoder := toml.NewEncoder(w)
 	return encoder.Encode(data)

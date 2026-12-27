@@ -23,8 +23,13 @@ func New[T any]() *Codec[T] {
 
 // Encode serializes the given data to the writer using YAML.
 // It writes no "---" separator, so repeated calls on one writer do not produce a
-// multi-document stream. It panics if data holds a type YAML cannot represent,
-// such as a channel or a function.
+// multi-document stream.
+//
+// It panics if it has to encode a type YAML cannot represent, such as a channel, a
+// function or a complex number.
+// Fields that it skips, such as those that are unexported or tagged `yaml:"-"`, are
+// left out without a panic, but omitempty does not skip a nil channel or function.
+// A type with a MarshalYAML or MarshalText method encodes as that method decides.
 func (c *Codec[T]) Encode(w io.Writer, data T) error {
 	encoder := yaml.NewEncoder(w)
 	if err := encoder.Encode(data); err != nil {
@@ -47,8 +52,11 @@ func (c *Codec[T]) Decode(r io.Reader, data *T) error {
 }
 
 // Marshal serializes the given data to YAML bytes.
-// It panics if data holds a type YAML cannot represent, such as a channel or a
-// function.
+// It panics if it has to encode a type YAML cannot represent, such as a channel, a
+// function or a complex number.
+// Fields that it skips, such as those that are unexported or tagged `yaml:"-"`, are
+// left out without a panic, but omitempty does not skip a nil channel or function.
+// A type with a MarshalYAML or MarshalText method encodes as that method decides.
 func (c *Codec[T]) Marshal(data T) ([]byte, error) {
 	return yaml.Marshal(data)
 }
