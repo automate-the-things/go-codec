@@ -1,6 +1,6 @@
 # Core API
 
-> **Status: NORMATIVE** · Last verified: 2026-12-26
+> **Status: NORMATIVE** · Last verified: 2026-12-27
 > Description of the interfaces in the root package `codec` and the behavior all codecs share. A difference between this guide and the code is a defect.
 
 ## Interfaces
@@ -28,10 +28,13 @@ implements `codec.Codec[T]`. Codecs hold no mutable state, so one codec can be
 shared between goroutines.
 
 Codec methods return errors from the underlying format library unwrapped.
-`cbor.NewWithOptions` wraps them in a `*cbor.OptionsError`. A nil
-[Protocol Buffers](../protobuf-codec/user.md#usage) destination and a
-[YAML](../yaml-codec/user.md#notes) value of an unsupported type cause a panic
-instead.
+`cbor.NewWithOptions` wraps them in a `*cbor.OptionsError`. These mistakes
+cause a panic instead:
+
+- a nil [Protocol Buffers](../protobuf-codec/user.md#usage) destination message
+- a nil `*T` destination in YAML or Protocol Buffers; the other formats return
+  an error
+- encoding a [YAML](../yaml-codec/user.md#notes) value of an unsupported type
 
 Related guides:
 
@@ -75,7 +78,10 @@ elements of a reused slice can keep old field values.
 ### Unknown fields
 
 Input fields that a struct `T` does not have are ignored without an error.
-Protocol Buffers keeps them in the message as unknown fields.
+Protocol Buffers keeps them in the message as unknown fields. A CBOR codec from
+[`cbor.NewWithOptions`](../cbor-codec/user.md#decode-strictness) returns an
+error for them if `DecOptions.ExtraReturnErrors` includes
+`ExtraDecErrorUnknownField`.
 
 ## Codec types
 
