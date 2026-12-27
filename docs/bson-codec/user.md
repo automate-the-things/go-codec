@@ -1,6 +1,6 @@
 # BSON Codec
 
-> **Status: NORMATIVE** · Last verified: 2026-12-26
+> **Status: NORMATIVE** · Last verified: 2026-12-27
 > Usage of the BSON codec in `pkg/bson/`. A difference between this guide and the code is a defect.
 
 BSON (Binary JSON) is the binary format used by MongoDB.
@@ -31,7 +31,9 @@ err = c.Unmarshal(data, &result)
 map or the driver's `bson.D`, not a bare scalar or a slice.
 
 The input must be exactly one document: both `Unmarshal` and `Decode` return an
-error if bytes follow it. `Decode` reads until EOF. See [stream behavior](../codec-interface/user.md#stream-behavior).
+error if bytes follow it. The exception is a `T` that is the driver's `bson.Raw`
+or implements its `bson.Unmarshaler`: the extra bytes are dropped without an
+error. `Decode` reads until EOF. See [stream behavior](../codec-interface/user.md#stream-behavior).
 
 ## Struct Tags
 

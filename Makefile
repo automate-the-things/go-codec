@@ -419,13 +419,12 @@ generate-examples: $(EXAMPLE_PROTO_GEN_FILES)
 # Clean Targets
 # ==============================================================================
 
-# Clean all generated and temporary files
+# Clean coverage, profiling, log and temporary example files. The generated
+# .pb.go files are committed, so they stay.
 .PHONY: clean
 clean:
 	@echo "Cleaning generated files..."
 	@rm -f coverage-*.out cpu-*.prof mem-*.prof cpu.prof mem.prof *.log *.out
-	@rm -f pkg/protobuf/testdata/*.pb.go
-	@rm -f examples/protobuf/*.pb.go
 	@rm -f /tmp/codec-example /tmp/codec-protobuf-example
 	@echo "Clean complete."
 

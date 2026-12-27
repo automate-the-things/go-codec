@@ -1,6 +1,6 @@
 # YAML Codec
 
-> **Status: NORMATIVE** · Last verified: 2026-12-26
+> **Status: NORMATIVE** · Last verified: 2026-12-27
 > Usage of the YAML codec in `pkg/yaml/`. A difference between this guide and the code is a defect.
 
 YAML (YAML Ain't Markup Language) is a human-readable data serialization format.
@@ -59,5 +59,6 @@ Sample figures; run `make bench-yaml` for your hardware.
 
 - Uses `gopkg.in/yaml.v3`
 - Suited to configuration files and human-edited data, not high-throughput serialization
-- Comments in the input are not kept when a value is decoded and encoded again. Using the library's `Node` type as `T` does not help: a document decoded into it cannot be encoded again
+- Comments in the input are not kept when a value is decoded and encoded again, except in the library's `Node` type. To keep them, decode with `yaml.New[Node]()` and encode a pointer to the result with `yaml.New[*Node]()`; encoding the document as a `Node` value returns an error, and decoding with `yaml.New[*Node]()` loses the data
 - `Marshal` and `Encode` panic if a value contains a type YAML cannot represent, such as a channel or a function
+- All four methods panic if a struct type has an invalid `yaml` tag, such as an unknown option or a name used by two fields

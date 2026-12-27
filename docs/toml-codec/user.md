@@ -1,6 +1,6 @@
 # TOML Codec
 
-> **Status: NORMATIVE** · Last verified: 2026-12-26
+> **Status: NORMATIVE** · Last verified: 2026-12-27
 > Usage of the TOML codec in `pkg/toml/`. A difference between this guide and the code is a defect.
 
 TOML (Tom's Obvious, Minimal Language) is a configuration file format.
@@ -29,6 +29,11 @@ err = c.Unmarshal(data, &result)
 
 A TOML document is a table, so use a struct or a map for `T`. For a bare
 scalar or a slice of scalars, `Marshal` returns invalid TOML and no error.
+If `T` is an interface type such as `any`, a nil value makes `Marshal` and
+`Encode` panic.
+
+TOML integers are decoded as `int64`. `Marshal` writes a larger `uint64`
+without an error, but `Unmarshal` then returns an out-of-range error.
 
 `Decode` reads until EOF. See [stream behavior](../codec-interface/user.md#stream-behavior).
 
@@ -58,8 +63,8 @@ Sample figures; run `make bench-toml` for your hardware.
 
 | Operation | Time | Memory | Allocs |
 |-----------|------|--------|--------|
-| Marshal | 16,721 ns/op | 5,387 B/op | 51 |
-| Unmarshal | 19,253 ns/op | 4,343 B/op | 59 |
+| Marshal | 16,745 ns/op | 5,378 B/op | 52 |
+| Unmarshal | 23,415 ns/op | 4,327 B/op | 59 |
 
 ## Notes
 
