@@ -24,9 +24,12 @@ func New[T any]() *Codec[T] {
 // Encode serializes the given data to the writer using JSON.
 // It writes a newline after the value, which Marshal does not.
 //
-// It returns an error if data holds a channel, a function, a complex number, NaN,
-// an infinity or a cyclic value. Invalid UTF-8 in a string is not an error: it is
-// replaced with U+FFFD.
+// It returns an error if it has to encode a channel, a function, a complex number,
+// NaN, an infinity or a cyclic value.
+// Fields that it skips, such as those that are unexported or tagged `json:"-"`, are
+// left out without an error, but omitempty does not skip a nil channel or function.
+// A type with a MarshalJSON or MarshalText method encodes as that method decides.
+// Invalid UTF-8 in a string is not an error: it is replaced with U+FFFD.
 func (c *Codec[T]) Encode(w io.Writer, data T) error {
 	encoder := json.NewEncoder(w)
 	return encoder.Encode(data)
@@ -45,9 +48,12 @@ func (c *Codec[T]) Decode(r io.Reader, data *T) error {
 }
 
 // Marshal serializes the given data to JSON bytes.
-// It returns an error if data holds a channel, a function, a complex number, NaN,
-// an infinity or a cyclic value. Invalid UTF-8 in a string is not an error: it is
-// replaced with U+FFFD.
+// It returns an error if it has to encode a channel, a function, a complex number,
+// NaN, an infinity or a cyclic value.
+// Fields that it skips, such as those that are unexported or tagged `json:"-"`, are
+// left out without an error, but omitempty does not skip a nil channel or function.
+// A type with a MarshalJSON or MarshalText method encodes as that method decides.
+// Invalid UTF-8 in a string is not an error: it is replaced with U+FFFD.
 func (c *Codec[T]) Marshal(data T) ([]byte, error) {
 	return json.Marshal(data)
 }

@@ -22,7 +22,11 @@ func New[T any]() *Codec[T] {
 }
 
 // Encode serializes the given data to the writer using MessagePack.
-// It returns an error if data holds a channel, a function or a complex number.
+// It returns an error if it has to encode a channel, a function or a complex number.
+// Fields that it skips, such as those that are unexported or tagged `msgpack:"-"`, are
+// left out without an error, but omitempty does not skip a nil channel or function.
+// A type with an EncodeMsgpack, MarshalBinary or MarshalText method encodes as that
+// method decides, and a nil channel or function of such a type encodes as nil.
 func (c *Codec[T]) Encode(w io.Writer, data T) error {
 	encoder := msgpack.NewEncoder(w)
 	return encoder.Encode(data)
@@ -41,7 +45,11 @@ func (c *Codec[T]) Decode(r io.Reader, data *T) error {
 }
 
 // Marshal serializes the given data to MessagePack bytes.
-// It returns an error if data holds a channel, a function or a complex number.
+// It returns an error if it has to encode a channel, a function or a complex number.
+// Fields that it skips, such as those that are unexported or tagged `msgpack:"-"`, are
+// left out without an error, but omitempty does not skip a nil channel or function.
+// A type with an EncodeMsgpack, MarshalBinary or MarshalText method encodes as that
+// method decides, and a nil channel or function of such a type encodes as nil.
 func (c *Codec[T]) Marshal(data T) ([]byte, error) {
 	return msgpack.Marshal(data)
 }
