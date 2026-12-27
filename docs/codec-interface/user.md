@@ -35,6 +35,10 @@ cause a panic instead:
 - a nil `*T` destination in YAML or Protocol Buffers; the other formats return
   an error
 - encoding a [YAML](../yaml-codec/user.md#notes) value of an unsupported type
+- an invalid `yaml` struct tag, such as an unknown option or one name used by
+  two fields; all four [YAML](../yaml-codec/user.md#notes) methods panic
+- encoding a nil value in [TOML](../toml-codec/user.md#usage) when `T` is an
+  interface type such as `any`
 
 Related guides:
 
@@ -49,7 +53,7 @@ next call. Give each value its own reader.
 
 | Format | `Decode` reads |
 |--------|----------------|
-| BSON, TOML, Protocol Buffers | Until EOF, then decodes the whole input |
+| BSON, TOML, Protocol Buffers | Until EOF, then decodes the whole input. Exception: if `T` is `bson.Raw` or implements `bson.Unmarshaler`, [BSON](../bson-codec/user.md#usage) drops the bytes after the first document without an error |
 | JSON, YAML, CBOR | One value, but may buffer bytes past it; those bytes are lost |
 | MessagePack | One value; may buffer past it unless the reader is also an `io.ByteScanner` (`*bytes.Buffer`, `*bytes.Reader`, `*bufio.Reader`) |
 
