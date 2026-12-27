@@ -327,3 +327,40 @@ func TestCodec_WithDifferentTypes(t *testing.T) {
 		}
 	})
 }
+
+// taggedStruct has tag names that differ from the field names by more than case,
+// so its keys match only if the codec reads the `bson` struct tags.
+type taggedStruct struct {
+	FirstName string `bson:"given"`
+	Count     int    `bson:"total"`
+}
+
+func TestCodec_StructTags(t *testing.T) {
+	want := taggedStruct{FirstName: "Ada", Count: 7}
+
+	encoded, err := New[taggedStruct]().Marshal(want)
+	if err != nil {
+		t.Fatalf("Marshal failed: %v", err)
+	}
+
+	var keys map[string]any
+	if err := New[map[string]any]().Unmarshal(encoded, &keys); err != nil {
+		t.Fatalf("Unmarshal into a map failed: %v", err)
+	}
+	if len(keys) != 2 {
+		t.Errorf("encoded keys = %v, want only \"given\" and \"total\"", keys)
+	}
+	for _, key := range []string{"given", "total"} {
+		if _, ok := keys[key]; !ok {
+			t.Errorf("encoded keys = %v, want key %q", keys, key)
+		}
+	}
+
+	var got taggedStruct
+	if err := New[taggedStruct]().Unmarshal(encoded, &got); err != nil {
+		t.Fatalf("Unmarshal failed: %v", err)
+	}
+	if got != want {
+		t.Errorf("decoded value = %+v, want %+v", got, want)
+	}
+}

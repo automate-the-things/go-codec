@@ -31,6 +31,20 @@ func TestPutBytesBuffer_LargeBuffer(t *testing.T) {
 	// Should not panic, but won't actually pool the buffer
 }
 
+func TestPutBytesBuffer_DropsLargeBuffer(t *testing.T) {
+	// sync.Pool may drop any value, and does so at random under the race
+	// detector, so one round could miss a buffer that was wrongly kept; 100
+	// rounds make that negligible. A dropped buffer never comes back, so correct code always
+	// passes.
+	for i := 0; i < 100; i++ {
+		large := bytes.NewBuffer(make([]byte, 0, Size64K+1))
+		PutBytesBuffer(large)
+		if got := GetBytesBuffer(); got == large {
+			t.Fatalf("GetBytesBuffer() returned a buffer of capacity %d, want buffers over %d dropped", got.Cap(), Size64K)
+		}
+	}
+}
+
 func TestPutBytesBuffer_Nil(t *testing.T) {
 	// Should not panic when passing nil
 	PutBytesBuffer(nil)
