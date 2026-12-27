@@ -33,7 +33,7 @@ Gives every consuming project consistent encoding with no in-house dependencies.
 
 ## Now
 
-- **release-readiness** — the repository is ready for public release — [#27](../../issues/27) — in progress
+- **release-readiness** — the repository is ready for public release — [#27](../../issues/27) — open
 
 ## Next
 
@@ -50,5 +50,5 @@ Nothing accepted.
 ## Dependencies
 
 - Up: none; `go.mod` requires no in-house modules.
-- Down: Go projects that import it for serialization; none is recorded as blocked.
+- Down: go-qrdb, go-xkms, go-quicbaas and go-trusted-platform import it; none is blocked on it.
 - Standards watch: none; no draft standard is pinned.
