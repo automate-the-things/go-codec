@@ -33,8 +33,9 @@ tests may read it); generated Go (`// Code generated ... DO NOT EDIT.`);
 cgo (a file importing "C", a package with cgo files, C, assembly or syso
 files); a Go file in no listed package; any other file that is not docs, not
 embedded and not in a declared non-Go component (a test may read it at run
-time); a diff that cannot be read; a go list that fails; a Makefile that does
-not take the package list. Build tags: a pull request builds with
+time); a diff that cannot be read; a go list that fails or that lists a
+package with an error (its imports may be missing); a Makefile that does not
+take the package list. Build tags: a pull request builds with
 CI_CORE_TAGS plus every tag of GO_BUILD_TAGS that a //go:build line of any
 file names in a selected package or in a package of the module that a
 selected package imports, directly or transitively, its test and
@@ -127,6 +128,15 @@ def rel(path, root):
     return None
 
 
+def listing_error(o):
+    """The first error of a package `go list -e` listed, on one line."""
+    for e in [o.get("Error")] + (o.get("DepsErrors") or []):
+        text = " ".join(((e or {}).get("Err") or "").split())
+        if text:
+            return text
+    return "its listing is incomplete"
+
+
 class Graph:
     """The union of the module's package listings under several tag sets."""
 
@@ -139,6 +149,10 @@ class Graph:
         self.listed.add(tagstr(tags))
         for o in objs:
             ip = o.get("ImportPath")
+            # -e exits 0 and prints a package it could not load with whatever
+            # imports and embeds it did read: a missing edge drops a dependent.
+            if o.get("Error") or o.get("DepsErrors") or o.get("Incomplete"):
+                raise All(f"go list could not load {ip or o.get('Dir') or 'a package'}: {listing_error(o)}")
             root = (o.get("Module") or {}).get("Dir") or o.get("Root")
             if not ip or not root or not o.get("Dir"):
                 continue
