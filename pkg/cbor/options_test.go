@@ -178,7 +178,7 @@ func TestNewWithOptions_EncOptionsApplied(t *testing.T) {
 }
 
 // Strict options do not enforce canonical input: a non-shortest encoding of
-// integer 1 (0x18 0x01) is accepted. docs/cbor.md states this limitation;
+// integer 1 (0x18 0x01) is accepted. docs/cbor-codec/user.md states this limitation;
 // this test keeps the documentation honest.
 func TestNewWithOptions_StrictAcceptsNonCanonicalInput(t *testing.T) {
 	c, err := NewWithOptions[int](strictDecOptions(), fxcbor.CoreDetEncOptions())

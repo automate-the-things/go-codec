@@ -2,6 +2,7 @@ package factory
 
 import (
 	"bytes"
+	"errors"
 	"testing"
 
 	"github.com/jeremyhahn/go-codec"
@@ -147,13 +148,8 @@ func TestNew_CBOR(t *testing.T) {
 
 func TestNew_ProtoBuf_Error(t *testing.T) {
 	_, err := New[TestData](codec.ProtoBuf)
-	if err == nil {
-		t.Fatal("Expected error for ProtoBuf type")
-	}
-
-	expectedMsg := "use NewProtoBuf for Protocol Buffers"
-	if !bytes.Contains([]byte(err.Error()), []byte(expectedMsg)) {
-		t.Errorf("Expected error containing %q, got %q", expectedMsg, err.Error())
+	if !errors.Is(err, ErrUseNewProtoBuf) {
+		t.Fatalf("New(codec.ProtoBuf) error = %v, want ErrUseNewProtoBuf", err)
 	}
 }
 
@@ -250,12 +246,11 @@ func TestNew_RegisteredButUnhandledCodec(t *testing.T) {
 
 	// Now IsSupported returns true, but there's no case for it in the switch
 	_, err := New[TestData](customCodec)
-	if err == nil {
-		t.Fatal("Expected error for unhandled codec type")
+	var unsupported codec.ErrCodecNotSupported
+	if !errors.As(err, &unsupported) {
+		t.Fatalf("New(%q) error = %v, want codec.ErrCodecNotSupported", customCodec, err)
 	}
-
-	expectedMsg := "unsupported codec type"
-	if !bytes.Contains([]byte(err.Error()), []byte(expectedMsg)) {
-		t.Errorf("Expected error containing %q, got %q", expectedMsg, err.Error())
+	if unsupported.CodecType != customCodec {
+		t.Errorf("CodecType = %q, want %q", unsupported.CodecType, customCodec)
 	}
 }
