@@ -243,7 +243,8 @@ for ref in $refs; do
   t=$(date -d "$created" +%s 2>/dev/null) || continue
   # Go prints the tag time as "2026-10-21 00:35:47.26 +0000 UTC"; date -d
   # takes it without the fraction and the zone name. A never-tagged image
-  # reports the zero time, a large negative number.
+  # reports the zero time, "0001-01-01 00:00:00 +0000 UTC", and is aged from
+  # its creation alone.
   # v6: the inspect's own exit status decides. Behind a pipe its failure was
   # hidden, and `date -d ""` is today's midnight, so an image whose tag-time
   # inspect timed out was aged from midnight and removed (Tenant 12:41Z, B1).
@@ -252,9 +253,18 @@ for ref in $refs; do
     echo "keep  image $ref (its tag time could not be read within ${cmd_timeout}s)"
     continue
   fi
-  tagged=$(printf '%s\n' "$tagged" | sed -E 's/\.[0-9]+//; s/ [A-Z]+$//')
-  tagged=$(date -d "$tagged" +%s 2>/dev/null) || tagged=
-  case $tagged in ''|*[!0-9]*) ;; *) [ "$tagged" -le "$t" ] || t=$tagged ;; esac
+  case $tagged in
+    '0001-01-01 00:00:00 '* | 0001-01-01T00:00:00Z) ;;
+    *)
+      tag_text=$tagged
+      tagged=$(printf '%s\n' "$tagged" | sed -E 's/\.[0-9]+//; s/^([^ ]+ [^ ]+ [^ ]+) .*$/\1/')
+      if ! tagged=$(date -d "$tagged" +%s 2>/dev/null); then
+        echo "keep  image $ref (its tag time does not parse: $tag_text)"
+        continue
+      fi
+      [ "$tagged" -le "$t" ] || t=$tagged
+      ;;
+  esac
   if [ $((now - t)) -lt "$image_min_age" ]; then
     echo "keep  image $ref (created or tagged within ${image_min_age}s)"
     continue

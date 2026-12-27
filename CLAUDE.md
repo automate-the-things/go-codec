@@ -14,6 +14,7 @@ go-codec is a Go library that encodes and decodes JSON, YAML, TOML, MessagePack,
 - `pkg/factory`: builds a codec from its `Type`; importing it links all seven formats
 - `pkg/pool`: the shared buffer pool
 - `internal/releasetest`: tests for the `make release-alpha` recipe
+- `internal/citest`: tests for the CI helper scripts in `scripts/`; those of `ci-affected.py` skip without python3
 - `build/docker/devcontainer/`: the images CI runs in, with one tool pin file
 - `scripts/`: helpers the workflows and the Makefile call; `scripts/depscheck` is a Go program
 - `examples/`: runnable programs
@@ -24,7 +25,7 @@ go-codec is a Go library that encodes and decodes JSON, YAML, TOML, MessagePack,
 |---|---|
 | `make build` | Builds every package, normally and with the FIPS module, and the examples |
 | `make test` | Runs the tests of each package under `pkg/` with the race detector; `make test-json` runs one package |
-| `go test ./...` | Also covers the root package, `internal/releasetest` and `scripts/depscheck`, which `make test` skips |
+| `go test ./...` | Also covers the root package, `internal/releasetest`, `internal/citest` and `scripts/depscheck`, which `make test` skips |
 | `make integration-test` | Runs the integration tests in the integration image; build it first with `make docker-build-it`. No test uses the `integration` tag today |
 | `make coverage` | Runs `make test-coverage`, then `go test ./...` with `GODEBUG=fips140=only` |
 | `make test-coverage` | Runs `make test`, then fails if combined coverage is below 95% |
