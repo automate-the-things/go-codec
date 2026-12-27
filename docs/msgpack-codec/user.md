@@ -1,6 +1,6 @@
 # MessagePack Codec
 
-> **Status: NORMATIVE** · Last verified: 2026-12-26
+> **Status: NORMATIVE** · Last verified: 2026-12-27
 > Usage of the MessagePack codec in `pkg/msgpack/`. A difference between this guide and the code is a defect.
 
 MessagePack is an efficient binary serialization format.
@@ -76,3 +76,5 @@ Sample figures; run `make bench-msgpack` for your hardware.
 ## Notes
 
 - Uses `github.com/vmihailenco/msgpack/v5`
+- Decoding an integer that does not fit the destination type returns no error and
+  stores a wrong value: 300 becomes 44 in an `int8`. Use a type that is wide enough.
