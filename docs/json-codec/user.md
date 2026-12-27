@@ -1,6 +1,6 @@
 # JSON Codec
 
-> **Status: NORMATIVE** · Last verified: 2026-12-26
+> **Status: NORMATIVE** · Last verified: 2026-12-27
 > Usage of the JSON codec in `pkg/json/`. A difference between this guide and the code is a defect.
 
 JSON (JavaScript Object Notation) is a lightweight text-based data format.
@@ -70,9 +70,9 @@ Sample figures; run `make bench-json` for your hardware.
 
 | Operation | Time | Memory | Allocs |
 |-----------|------|--------|--------|
-| Marshal | 874 ns/op | 160 B/op | 2 |
-| Unmarshal | 2,036 ns/op | 240 B/op | 6 |
-| MarshalTo (reuse) | 655 ns/op | 64 B/op | 1 |
+| Marshal | 1,063 ns/op | 224 B/op | 3 |
+| Unmarshal | 1,173 ns/op | 0 B/op | 0 |
+| MarshalTo (reuse) | 923 ns/op | 128 B/op | 2 |
 
 ## Notes
 
