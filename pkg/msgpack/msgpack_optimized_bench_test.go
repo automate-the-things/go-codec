@@ -4,7 +4,7 @@ import (
 	"testing"
 )
 
-// Optimized benchmarks using the new zero-allocation APIs
+// Benchmarks of the OptimizedCodec methods, which reuse buffers.
 
 func BenchmarkOptimizedCodec_MarshalTo(b *testing.B) {
 	codec := NewPool[BenchStruct]()

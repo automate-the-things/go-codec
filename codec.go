@@ -1,36 +1,47 @@
+// Package codec defines the Codec and OptimizedCodec interfaces and the registry
+// of the formats a program has linked. Each package under pkg/ implements one
+// format and registers its Type when it is imported.
 package codec
 
 import "io"
 
-// Type represents the supported codec types
+// Type names a serialization format, for example "json".
 type Type string
 
 const (
-	JSON     Type = "json"
-	YAML     Type = "yaml"
-	TOML     Type = "toml"
-	MsgPack  Type = "msgpack"
+	// JSON is the Type of the codec in pkg/json.
+	JSON Type = "json"
+	// YAML is the Type of the codec in pkg/yaml.
+	YAML Type = "yaml"
+	// TOML is the Type of the codec in pkg/toml.
+	TOML Type = "toml"
+	// MsgPack is the Type of the codec in pkg/msgpack.
+	MsgPack Type = "msgpack"
+	// ProtoBuf is the Type of the codec in pkg/protobuf.
 	ProtoBuf Type = "protobuf"
-	BSON     Type = "bson"
-	CBOR     Type = "cbor"
+	// BSON is the Type of the codec in pkg/bson.
+	BSON Type = "bson"
+	// CBOR is the Type of the codec in pkg/cbor.
+	CBOR Type = "cbor"
 )
 
-// Codec defines the interface for encoding and decoding operations
+// Codec defines the interface for encoding and decoding values of type T.
 type Codec[T any] interface {
-	// Encode serializes the given data to the writer
+	// Encode serializes the given data to the writer.
 	Encode(w io.Writer, data T) error
 
-	// Decode deserializes data from the reader into the provided type
+	// Decode deserializes data from the reader into the provided type.
 	Decode(r io.Reader, data *T) error
 
-	// Marshal serializes the given data to bytes
+	// Marshal serializes the given data to bytes.
 	Marshal(data T) ([]byte, error)
 
-	// Unmarshal deserializes bytes into the provided type
+	// Unmarshal deserializes bytes into the provided type.
 	Unmarshal(data []byte, v *T) error
 }
 
-// OptimizedCodec extends Codec with zero-allocation methods
+// OptimizedCodec extends Codec with methods that can reduce allocations by
+// reusing buffers. They do not remove allocations entirely.
 type OptimizedCodec[T any] interface {
 	Codec[T]
 
@@ -43,7 +54,7 @@ type OptimizedCodec[T any] interface {
 	// This allows for efficient concatenation of multiple marshaled values.
 	AppendMarshal(buf []byte, data T) ([]byte, error)
 
-	// UnmarshalFrom unmarshals data using a pre-allocated buffer for temporary storage.
-	// The scratch buffer can be reused across multiple calls to reduce allocations.
+	// UnmarshalFrom unmarshals data into v, like Unmarshal.
+	// The scratch buffer is ignored; pass nil.
 	UnmarshalFrom(data []byte, v *T, scratch []byte) error
 }

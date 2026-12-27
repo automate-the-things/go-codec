@@ -65,9 +65,9 @@ written one after another decode as one merged message, without an error. See [s
 
 ## Factory
 
-`factory.NewProtoBuf[*User]()` (`pkg/factory/factory.go:60`) returns the same
+`factory.NewProtoBuf[*User]()` (`pkg/factory/factory.go`) returns the same
 codec as `(codec.Codec[*User], error)`. The error is always nil.
-`factory.New` rejects `codec.ProtoBuf` with an error; use `NewProtoBuf`. See the
+`factory.New` rejects `codec.ProtoBuf` with `factory.ErrUseNewProtoBuf`; use `NewProtoBuf`. See the
 [factory guide](../codec-factory/user.md).
 
 A runnable program is in [`examples/protobuf`](../../examples/protobuf/main.go).

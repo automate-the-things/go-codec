@@ -1,3 +1,5 @@
+// Package cbor encodes and decodes CBOR with github.com/fxamacker/cbor/v2.
+// Importing it registers codec.CBOR.
 package cbor
 
 import (
@@ -77,7 +79,7 @@ func NewWithOptions[T any](dec cbor.DecOptions, enc cbor.EncOptions) (*Codec[T],
 	return &Codec[T]{dm: dm, em: em}, nil
 }
 
-// Encode serializes the given data to the writer using CBOR
+// Encode serializes the given data to the writer using CBOR.
 func (c *Codec[T]) Encode(w io.Writer, data T) error {
 	if c.em != nil {
 		return c.em.NewEncoder(w).Encode(data)
@@ -85,7 +87,7 @@ func (c *Codec[T]) Encode(w io.Writer, data T) error {
 	return cbor.NewEncoder(w).Encode(data)
 }
 
-// Decode deserializes CBOR data from the reader into the provided type
+// Decode deserializes CBOR data from the reader into the provided type.
 func (c *Codec[T]) Decode(r io.Reader, data *T) error {
 	if c.dm != nil {
 		return c.dm.NewDecoder(r).Decode(data)
@@ -93,7 +95,7 @@ func (c *Codec[T]) Decode(r io.Reader, data *T) error {
 	return cbor.NewDecoder(r).Decode(data)
 }
 
-// Marshal serializes the given data to CBOR bytes
+// Marshal serializes the given data to CBOR bytes.
 func (c *Codec[T]) Marshal(data T) ([]byte, error) {
 	if c.em != nil {
 		return c.em.Marshal(data)
@@ -101,7 +103,7 @@ func (c *Codec[T]) Marshal(data T) ([]byte, error) {
 	return cbor.Marshal(data)
 }
 
-// Unmarshal deserializes CBOR bytes into the provided type
+// Unmarshal deserializes CBOR bytes into the provided type.
 func (c *Codec[T]) Unmarshal(data []byte, v *T) error {
 	if c.dm != nil {
 		return c.dm.Unmarshal(data, v)

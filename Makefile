@@ -80,7 +80,7 @@ integration-test-local: $(INTEGRATION_TEST_TARGETS)
 .PHONY: $(INTEGRATION_TEST_TARGETS)
 $(INTEGRATION_TEST_TARGETS): integration-test-%:
 	@echo "Running integration tests for $*..."
-	@go test -v -race -tags=$(GO_INTEGRATION_TAGS) -coverprofile=coverage-integration-$*.out ./pkg/$* 2>/dev/null || echo "No integration tests for $*"
+	@go test -v -race -tags=$(GO_INTEGRATION_TAGS) -coverprofile=coverage-integration-$*.out ./pkg/$*
 
 # ==============================================================================
 # Coverage Targets (Template-based)
@@ -215,6 +215,10 @@ generate: generate-proto
 .PHONY: generate-proto
 generate-proto: $(PROTO_GEN_FILES)
 
+# Alias for generate-proto
+.PHONY: proto
+proto: generate-proto
+
 # Pattern rule for generating .pb.go from .proto files
 pkg/protobuf/testdata/%.pb.go: pkg/protobuf/testdata/%.proto
 	@echo "Generating protobuf code for $<..."
@@ -348,6 +352,10 @@ docker-examples:
 	@echo ""
 	@docker run --rm go-codec make examples
 
+# Alias for docker-examples
+.PHONY: docker-run
+docker-run: docker-examples
+
 # ==============================================================================
 # Devcontainer Image and CI Gates (handbook devcontainer.md, ci-standard.md)
 # ==============================================================================
@@ -423,10 +431,10 @@ COVERAGE_THRESHOLD := 95
 check-tools:
 	@echo "Checking required tools..."
 	@command -v protoc >/dev/null 2>&1 || { echo "ERROR: protoc not found. Install with: sudo apt-get install protobuf-compiler"; exit 1; }
-	@command -v protoc-gen-go >/dev/null 2>&1 || { echo "ERROR: protoc-gen-go not found. Install with: go install google.golang.org/protobuf/cmd/protoc-gen-go@latest"; exit 1; }
-	@command -v golangci-lint >/dev/null 2>&1 || { echo "ERROR: golangci-lint not found. Install with: curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b \$$(go env GOPATH)/bin"; exit 1; }
-	@command -v gosec >/dev/null 2>&1 || { echo "ERROR: gosec not found. Install with: go install github.com/securego/gosec/v2/cmd/gosec@latest"; exit 1; }
-	@command -v govulncheck >/dev/null 2>&1 || { echo "ERROR: govulncheck not found. Install with: go install golang.org/x/vuln/cmd/govulncheck@latest"; exit 1; }
+	@command -v protoc-gen-go >/dev/null 2>&1 || { echo "ERROR: protoc-gen-go not found. Install with: go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.11"; exit 1; }
+	@command -v golangci-lint >/dev/null 2>&1 || { echo "ERROR: golangci-lint not found. Install with: curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b \$$(go env GOPATH)/bin v2.14.0"; exit 1; }
+	@command -v gosec >/dev/null 2>&1 || { echo "ERROR: gosec not found. Install with: go install github.com/securego/gosec/v2/cmd/gosec@v2.30.0"; exit 1; }
+	@command -v govulncheck >/dev/null 2>&1 || { echo "ERROR: govulncheck not found. Install with: go install golang.org/x/vuln/cmd/govulncheck@v1.10.0"; exit 1; }
 	@echo "All required tools are installed"
 
 # Install all required CI tools
@@ -434,13 +442,13 @@ check-tools:
 install-tools:
 	@echo "Installing CI tools..."
 	@echo "Installing protoc-gen-go..."
-	@go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
+	@go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.11
 	@echo "Installing golangci-lint..."
-	@curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $$(go env GOPATH)/bin v2.7.2
+	@curl -sSfL https://raw.githubusercontent.com/golangci/golangci-lint/master/install.sh | sh -s -- -b $$(go env GOPATH)/bin v2.14.0
 	@echo "Installing gosec..."
-	@go install github.com/securego/gosec/v2/cmd/gosec@latest
+	@go install github.com/securego/gosec/v2/cmd/gosec@v2.30.0
 	@echo "Installing govulncheck..."
-	@go install golang.org/x/vuln/cmd/govulncheck@latest
+	@go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
 	@echo ""
 	@echo "All tools installed. Note: protoc must be installed separately:"
 	@echo "  Ubuntu/Debian: sudo apt-get install protobuf-compiler"
@@ -559,6 +567,7 @@ help:
 	@echo "Code generation:"
 	@echo "  make generate                - Generate all code (protobuf, etc.)"
 	@echo "  make generate-proto          - Generate protobuf files"
+	@echo "  make proto                   - Alias for generate-proto"
 	@echo ""
 	@echo "Code quality:"
 	@echo "  make fmt                     - Format code"
@@ -573,6 +582,7 @@ help:
 	@echo "  make build                   - Build all packages"
 	@echo "  make examples                - Build and run all examples"
 	@echo "  make docker-examples         - Run examples in Docker (includes protobuf)"
+	@echo "  make docker-run              - Alias for docker-examples"
 	@echo "  make ci                      - Run all CI checks in Docker (mirrors GitHub Actions)"
 	@echo "  make ci-local                - Run all CI checks locally (requires tools)"
 	@echo ""
@@ -608,7 +618,8 @@ ifeq ($(origin AGENT_GIT),undefined)
 AGENT_GIT := $(firstword $(wildcard $(addsuffix /agent-git.sh,$(subst :, ,$(value PATH)))))
 endif
 REPO_NAME ?= go-codec
-RELEASE_REMOTE ?= origin
+# RELEASE_REMOTE has no default: name the remote to release to, for example RELEASE_REMOTE=origin.
+RELEASE_REMOTE ?=
 
 # release-alpha-changelog folds Unreleased and changelog.d/ into the version's section and commits it before tagging; it repeats the template's pre-write guards. Tests: internal/releasetest.
 .PHONY: release-alpha-changelog
@@ -619,8 +630,8 @@ release-alpha-changelog:
 	@test "$$(git rev-parse --abbrev-ref HEAD)" = main || { echo "ERROR: releases are cut from main; you are on $$(git rev-parse --abbrev-ref HEAD). 'push $$REL_REMOTE HEAD' would publish this branch."; exit 1; }
 	@test -n "$$REL_REPO" || { echo 'ERROR: REPO_NAME is empty — set it to the literal repo name in the Makefile'; exit 1; }
 	@test -x "$$REL_AGENT_GIT" || { echo 'ERROR: AGENT_GIT does not point at an executable agent-git.sh — every git write in this recipe signs through it, and a bad path must fail before anything is committed'; exit 1; }
-	@test -n "$$REL_REMOTE" || { echo 'ERROR: RELEASE_REMOTE is empty — set it to the Gitea remote'; exit 1; }
-	@git remote get-url "$$REL_REMOTE" >/dev/null 2>&1 || { echo "ERROR: no git remote named $$REL_REMOTE. Set RELEASE_REMOTE to the Gitea remote"; exit 1; }
+	@test -n "$$REL_REMOTE" || { echo 'ERROR: RELEASE_REMOTE is empty — set it to the remote to release to'; exit 1; }
+	@git remote get-url "$$REL_REMOTE" >/dev/null 2>&1 || { echo "ERROR: no git remote named $$REL_REMOTE. RELEASE_REMOTE: set it to the remote to release to"; exit 1; }
 	@! git rev-parse -q --verify "refs/tags/$$REL_VERSION" >/dev/null || { echo "ERROR: tag $$REL_VERSION already exists locally"; exit 1; }
 	@rc=0; git ls-remote --exit-code --tags "$$REL_REMOTE" "refs/tags/$$REL_VERSION" >/dev/null 2>&1 || rc=$$?; \
 	case "$$rc" in \

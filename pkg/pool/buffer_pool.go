@@ -1,3 +1,4 @@
+// Package pool shares reusable bytes.Buffer values between the optimized codecs.
 package pool
 
 import (
@@ -6,27 +7,29 @@ import (
 )
 
 const (
-	// Size64K maximum buffer size to pool (prevent memory bloat)
+	// Size64K is the largest buffer capacity, in bytes, that PutBytesBuffer keeps.
+	// Dropping larger buffers prevents memory bloat.
 	Size64K = 65536
 )
 
 var (
 	// bytesBufferPool is a pool for bytes.Buffer objects
 	bytesBufferPool = &sync.Pool{
-		New: func() interface{} {
+		New: func() any {
 			return new(bytes.Buffer)
 		},
 	}
 )
 
-// GetBytesBuffer retrieves a bytes.Buffer from the pool
+// GetBytesBuffer returns an empty bytes.Buffer from the pool.
 func GetBytesBuffer() *bytes.Buffer {
 	buf := bytesBufferPool.Get().(*bytes.Buffer)
 	buf.Reset()
 	return buf
 }
 
-// PutBytesBuffer returns a bytes.Buffer to the pool
+// PutBytesBuffer resets buf and returns it to the pool. It ignores a nil buffer
+// and a buffer whose capacity exceeds Size64K.
 func PutBytesBuffer(buf *bytes.Buffer) {
 	if buf == nil {
 		return

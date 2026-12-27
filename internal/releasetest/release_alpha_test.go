@@ -167,14 +167,15 @@ func (f *fixture) git(dir string, args ...string) string {
 	return strings.TrimSpace(out)
 }
 
-// release runs `make release-alpha` with the given extra arguments and extra
-// environment, returning its combined output and whether it succeeded.
+// release runs `make release-alpha` against origin with the given extra arguments
+// and extra environment, returning its combined output and whether it succeeded.
+// A RELEASE_REMOTE in args overrides origin.
 func (f *fixture) release(extraEnv []string, args ...string) (string, bool) {
 	f.t.Helper()
 	saved := f.env
 	f.env = append(append([]string{}, saved...), extraEnv...)
 	defer func() { f.env = saved }()
-	out, err := f.run(f.work, "make", append([]string{"-s", "release-alpha"}, args...)...)
+	out, err := f.run(f.work, "make", append([]string{"-s", "release-alpha", "RELEASE_REMOTE=origin"}, args...)...)
 	return out, err == nil
 }
 
@@ -324,6 +325,20 @@ func TestReleaseAlphaRefusesWithoutAgentGit(t *testing.T) {
 	}
 	out, ok := f.release(nil, "VERSION="+testVersion)
 	f.expectRefused(out, ok, "AGENT_GIT does not point at an executable agent-git.sh")
+}
+
+// The recipe never guesses the remote, even when one named origin exists.
+func TestReleaseAlphaRefusesWithoutRemote(t *testing.T) {
+	f := newFixture(t, "# Changelog\n\n"+unreleased+"\n", map[string]string{"1-x.md": "### Added\n\n- x\n"})
+	head := f.head()
+	out, err := f.run(f.work, "make", "-s", "release-alpha", "VERSION="+testVersion)
+	f.expectRefused(out, err == nil, "RELEASE_REMOTE is empty")
+	if got := f.git(f.work, "ls-remote", "origin", "refs/heads/main"); !strings.HasPrefix(got, head) {
+		t.Fatalf("remote main = %q after a refused release, want %s", got, head)
+	}
+	if _, err := os.Stat(f.log); !errors.Is(err, fs.ErrNotExist) {
+		t.Fatalf("agent-git.sh was called during a refused release (stat err %v)", err)
+	}
 }
 
 func TestReleaseAlphaRefusesExistingRemoteTag(t *testing.T) {

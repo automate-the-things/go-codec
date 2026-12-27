@@ -1,38 +1,45 @@
 package json
 
 import (
+	"bytes"
 	"encoding/json"
 
 	"github.com/jeremyhahn/go-codec/pkg/pool"
 )
 
-// OptimizedCodec implements zero-allocation JSON encoding/decoding
+// OptimizedCodec implements the codec.OptimizedCodec interface for JSON. Its
+// buffer methods can reduce allocations but do not remove them.
 type OptimizedCodec[T any] struct {
 	*Codec[T]
 }
 
-// NewPool creates a new optimized JSON codec with buffer pooling
+// NewPool creates a new optimized JSON codec that encodes through pooled buffers.
 func NewPool[T any]() *OptimizedCodec[T] {
 	return &OptimizedCodec[T]{
 		Codec: New[T](),
 	}
 }
 
-// MarshalTo marshals data into the provided buffer
+// encodeTo writes data to byteBuf as JSON and returns the encoded bytes without
+// the trailing newline that json.Encoder adds. The result aliases byteBuf, so the
+// caller must copy it before returning byteBuf to the pool.
+func encodeTo[T any](byteBuf *bytes.Buffer, data T) ([]byte, error) {
+	if err := json.NewEncoder(byteBuf).Encode(data); err != nil {
+		return nil, err
+	}
+	return bytes.TrimSuffix(byteBuf.Bytes(), []byte{'\n'}), nil
+}
+
+// MarshalTo marshals data into buf and returns the used portion. If buf is too
+// small, it returns a newly allocated slice.
 func (c *OptimizedCodec[T]) MarshalTo(buf []byte, data T) ([]byte, error) {
 	// Use a bytes.Buffer from pool for marshaling
 	byteBuf := pool.GetBytesBuffer()
 	defer pool.PutBytesBuffer(byteBuf)
 
-	encoder := json.NewEncoder(byteBuf)
-	if err := encoder.Encode(data); err != nil {
+	encoded, err := encodeTo(byteBuf, data)
+	if err != nil {
 		return nil, err
-	}
-
-	// Remove the trailing newline that json.Encoder adds
-	encoded := byteBuf.Bytes()
-	if len(encoded) > 0 && encoded[len(encoded)-1] == '\n' {
-		encoded = encoded[:len(encoded)-1]
 	}
 
 	// If provided buffer is large enough, copy into it
@@ -48,30 +55,22 @@ func (c *OptimizedCodec[T]) MarshalTo(buf []byte, data T) ([]byte, error) {
 	return result, nil
 }
 
-// AppendMarshal appends marshaled data to the provided buffer
+// AppendMarshal appends the marshaled data to buf and returns the extended buffer.
 func (c *OptimizedCodec[T]) AppendMarshal(buf []byte, data T) ([]byte, error) {
 	// Use a bytes.Buffer from pool for marshaling
 	byteBuf := pool.GetBytesBuffer()
 	defer pool.PutBytesBuffer(byteBuf)
 
-	encoder := json.NewEncoder(byteBuf)
-	if err := encoder.Encode(data); err != nil {
+	encoded, err := encodeTo(byteBuf, data)
+	if err != nil {
 		return buf, err
-	}
-
-	// Remove the trailing newline that json.Encoder adds
-	encoded := byteBuf.Bytes()
-	if len(encoded) > 0 && encoded[len(encoded)-1] == '\n' {
-		encoded = encoded[:len(encoded)-1]
 	}
 
 	// Append to existing buffer
 	return append(buf, encoded...), nil
 }
 
-// UnmarshalFrom unmarshals data with optional scratch buffer
+// UnmarshalFrom unmarshals data into v. The scratch buffer is ignored; pass nil.
 func (c *OptimizedCodec[T]) UnmarshalFrom(data []byte, v *T, scratch []byte) error {
-	// For JSON, we don't need scratch buffer as json.Unmarshal doesn't benefit from it
-	// But we keep the signature for interface compatibility
 	return json.Unmarshal(data, v)
 }
