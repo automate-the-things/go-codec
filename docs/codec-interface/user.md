@@ -95,7 +95,7 @@ Protocol Buffers keeps them in the message as unknown fields.
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
-| `codec: "..." is not supported in this build` | No imported package registers that type, the name is unknown, or `factory.New` got a custom type | Import the format package or `pkg/factory`; check the name against [codec types](#codec-types) |
+| `codec: "..." is not supported in this build` | No imported package registers that type, the name is unknown, or `factory.New` got a custom type | Import the format package or `pkg/factory`; check the name against [codec types](#codec-types); create a custom type's codec directly, not with `factory.New` |
 | The second `Decode` on one reader fails or skips a value | The first call read past its value ([stream behavior](#stream-behavior)) | Give each value its own reader, or use the format library's decoder |
 | A decoded value has data from an earlier one | The destination was reused ([reused destinations](#reused-destinations)) | Decode into a new variable |
 | A field stays empty and no error is returned | The input name does not match the field's tag for that format ([unknown fields](#unknown-fields)) | Tag the field for every format you decode |
