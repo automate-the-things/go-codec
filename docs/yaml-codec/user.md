@@ -46,6 +46,29 @@ type Config struct {
 }
 ```
 
+## Values
+
+`T` can be a scalar, slice, map, struct or pointer. A nil pointer comes back nil; a nil slice or map comes back empty.
+A channel, function or complex number [panics](#notes), even if it is nil or zero and tagged `omitempty`. Tag such a field `yaml:"-"`. `Encode` may have written part of the value before the panic.
+
+The codec calls `MarshalYAML`, or `MarshalText` if there is no `MarshalYAML`, also for map keys. If the method has a pointer receiver, it is called only through a pointer: a `big.Int` value is written as `{}` without an error, a `*big.Int` as its digits. A nil pointer is written as `null` without a call. But if an interface value inside `T` holds it, as in `map[string]any`, the method is called, and a value receiver panics; so does a nil `*time.Time` there.
+Decoding calls `UnmarshalYAML`, or for a scalar `UnmarshalText`, also for map keys, but neither for `null`.
+
+| Encoded | Held by `any` after decoding |
+|---------|------------------------------|
+| Integer | `int`, or `uint64` above `math.MaxInt64` |
+| Float | `float64`, but `2.0` is written as `2` and becomes `int` |
+| `[]byte` | `[]any` of `int`. A `[]byte` field reads that list, but not a `!!binary` value; a `string` field does |
+| `time.Time`; `time.Duration` | `time.Time`; `string`, such as `1m30s`. A plain integer in a `time.Duration` field returns an error |
+| Struct or map | `map[string]any`, or `map[any]any` if a key is not a string |
+
+- `time.Time` keeps its nanoseconds and its UTC offset in whole minutes, but not a zone name such as `Europe/Paris`.
+- An integer that does not fit its field returns an error; the other fields are still decoded. But a `uint64` field accepts 2^64 and gets a wrong value. A fraction in an integer field is cut off without an error, and a number too large for a `float32` becomes infinity.
+- Strings such as `yes`, `null`, `1e3` and `2020-01-02` are quoted and come back as strings. Unquoted in the input, `any` holds `yes` and `no` as strings, `null` as nil, `1e3` as `float64` and a date as `time.Time`; a `bool` field reads `yes` and `no`.
+- A multi-line string that starts with a space, tab or line break can come back changed or fail to decode.
+- NaN and infinities are kept, but a NaN map key loses its value. A repeated key returns an error, unless it is inside a field that `T` does not have; `1` and `"1"` count as the same key.
+- A `map[string]V` reads the key `1` as `"1"` and drops a `null` key. The key `<<` is written unquoted, so it decodes as a merge.
+
 ## Performance
 
 Sample figures; run `make bench-yaml` for your hardware.
