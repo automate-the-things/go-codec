@@ -57,7 +57,7 @@ A channel, function or complex number without `MarshalBSON` or `MarshalBSONValue
 
 **Custom methods.** The codec calls `MarshalBSONValue`, or else `MarshalBSON`, on a value or a non-nil pointer. As `T` itself, a type with `MarshalBSONValue` needs `MarshalBSON` too. Exceptions:
 
-- A nil pointer in a field, map or slice encodes as `null` if the method has a value receiver. A pointer receiver is called with nil, so it must handle that. A value receiver panics if the nil pointer is `T` itself and has `MarshalBSON`, or is in a field of type `bson.Marshaler` or `bson.ValueMarshaler`.
+- A nil pointer in a field, map or slice encodes as `null` if the method has a value receiver. A pointer receiver is called with nil, so it must handle that. A value receiver panics if the nil pointer is `T` itself and has `MarshalBSON`, or is in a field, map or slice whose value type is `bson.Marshaler` or `bson.ValueMarshaler`.
 - A method with a pointer receiver is skipped without an error on a non-pointer `T`, map value or field of a struct passed by value. Use a pointer.
 - `UnmarshalBSONValue` and `UnmarshalBSON` are also called for `null` in a non-pointer field; a pointer field is set to nil without a call.
 - `MarshalText` and `UnmarshalText` are used only for map keys: a `big.Int` value becomes `{}` without an error. `MarshalText` is not called on a key of a string kind, but `UnmarshalText` is, so such a key can come back changed. A nil pointer key with `MarshalText` becomes `""`.

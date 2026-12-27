@@ -52,7 +52,7 @@ A channel, function or complex number without a marshal method returns a `*json.
 
 **Custom methods.** The codec calls `MarshalJSON`, or else `MarshalText`, on a value or a non-nil pointer. Exceptions:
 
-- A nil pointer encodes as `null` without a call. But in a struct field of type `json.Marshaler`, the method is called, and one with a value receiver panics.
+- A nil pointer encodes as `null` without a call. But if a struct field, map value or slice element of an interface type that has the method, such as `json.Marshaler`, holds it, the method is called, and one with a value receiver panics.
 - A method with a pointer receiver is skipped without an error on a non-pointer `T`, map value or field of a struct passed by value: a `big.Int` there becomes `{}`. Use a pointer.
 - On map keys only the text methods are used. `MarshalText` is not called on a key of a string kind, but `UnmarshalText` is, so such a key can come back changed. A nil pointer key with `MarshalText` becomes `""`.
 - `UnmarshalText` accepts only a JSON string. For `null` in a non-pointer, `UnmarshalJSON` is called and `UnmarshalText` is not.

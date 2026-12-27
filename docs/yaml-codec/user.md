@@ -63,7 +63,7 @@ Decoding calls `UnmarshalYAML`, or for a scalar `UnmarshalText`, also for map ke
 | Struct or map | `map[string]any`, or `map[any]any` if a key is not a string |
 
 - `time.Time` keeps its nanoseconds and its UTC offset in whole minutes, but not a zone name such as `Europe/Paris`.
-- An integer that does not fit its field returns an error; the other fields are still decoded. But a `uint64` field accepts 2^64 and gets a wrong value. A fraction in an integer field is cut off without an error, and a number too large for a `float32` becomes infinity.
+- An integer that does not fit its field returns an error; the other fields are still decoded. But a 64-bit field accepts some integers outside its range and gets a wrong value, such as 2^64 in a `uint64` or -9223372036854775809 in an `int64`. A fraction in an integer field is cut off without an error, and a number too large for a `float32` becomes infinity.
 - Strings such as `yes`, `null`, `1e3` and `2020-01-02` are quoted and come back as strings. Unquoted in the input, `any` holds `yes` and `no` as strings, `null` as nil, `1e3` as `float64` and a date as `time.Time`; a `bool` field reads `yes` and `no`.
 - A multi-line string that starts with a space, tab or line break can come back changed or fail to decode.
 - NaN and infinities are kept, but a NaN map key loses its value. A repeated key returns an error, unless it is inside a field that `T` does not have; `1` and `"1"` count as the same key.

@@ -54,6 +54,8 @@ If a type has `EncodeMsgpack`, `MarshalMsgpack`, `MarshalBinary` or `MarshalText
 on a value receiver, the codec calls the first it has, in that order, also for map
 keys. Decoding does the same with `DecodeMsgpack`, `UnmarshalMsgpack`,
 `UnmarshalBinary` and `UnmarshalText`. A nil pointer encodes as nil without a call.
+But if an interface value inside `T` holds it, and the interface type has the encode
+method, as `msgpack.Marshaler` does, the method is called, and a value receiver panics.
 If the encode method has a pointer receiver, as in `big.Int`, a non-pointer `T`, map
 value, map key or field of a struct passed by value returns a `non-addressable`
 error; use a pointer.

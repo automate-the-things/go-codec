@@ -32,8 +32,10 @@ Codec methods return errors from the underlying format library unwrapped.
 cause a panic instead:
 
 - a nil [Protocol Buffers](../protobuf-codec/user.md#usage) destination message
-- a nil `*T` destination in YAML or Protocol Buffers; the other formats return
-  an error
+- a nil `*T` destination in YAML or Protocol Buffers, in MessagePack if `T` is
+  `map[string]any`, `map[string]string` or `[]string`, or in BSON if `T`
+  implements `bson.Unmarshaler` and its method does not handle nil; the other
+  cases return an error
 - encoding a [YAML](../yaml-codec/user.md#notes) value of an unsupported type
 - an invalid `yaml` struct tag, such as an unknown option or one name used by
   two fields; all four [YAML](../yaml-codec/user.md#notes) methods panic
