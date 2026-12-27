@@ -55,13 +55,38 @@ err = c.Unmarshal(data, &result)
 
 `Unmarshal` and `Decode` do not allocate the message, so a nil `*User` is not a
 valid destination: both methods panic. Both clear the message before they fill
-it. A nil message encodes as empty output, without an error.
+it. A nil message encodes as empty output, without an error, unless its type has
+a proto2 `required` field: then encoding returns an error.
 
 `Decode` reads until EOF. Protobuf data has no end marker, so several messages
 written one after another decode as one merged message, without an error. See [stream behavior](../codec-interface/user.md#stream-behavior).
 
 `T` must satisfy `protobuf.ProtoMessage`, a constraint that embeds
 `proto.Message`.
+
+## Values
+
+| Value | Result |
+|-------|--------|
+| Zero value in an `optional` or `oneof` field | Written; after decoding, the field is set |
+| Zero value in any other proto3 scalar field | Not written |
+| Empty, non-nil slice or map in a `repeated`, `map` or plain proto3 `bytes` field | Not written; nil after decoding |
+| Nil message in a repeated field or as a map value | An empty, non-nil message after decoding |
+| Enum number that the `.proto` file does not define | Kept in the field, without an error |
+| Unset proto2 `required` field, also in a nested message | Error from all four methods |
+| Invalid UTF-8 in a `string` field | proto3: error from all four methods. proto2: kept, without an error |
+| Integer too large for an `int32` or `uint32` field | Decoding keeps the low 32 bits, without an error: 4294967301 becomes 5 |
+
+- When `Marshal` returns an error, the bytes it returns can be non-empty. Do not
+  use them. A failed `Unmarshal` can leave the message partly filled.
+- For a time, use `google.protobuf.Timestamp`. It keeps nanoseconds but not the
+  zone: `AsTime` returns UTC, and 1970-01-01 for an unset field. An out-of-range
+  timestamp is encoded without an error; check it with `CheckValid`.
+- `Marshal`, `MarshalBinary`, `MarshalJSON` and `MarshalText` methods that you
+  add to a generated type are not called.
+- Do not compare or hash encoded bytes. Two calls can write the entries of one
+  map in different orders, and the library does not promise
+  [stable output](https://pkg.go.dev/google.golang.org/protobuf/proto#MarshalOptions) over time.
 
 ## Factory
 
