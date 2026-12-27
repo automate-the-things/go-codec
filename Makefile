@@ -113,7 +113,7 @@ bench-all: bench
 .PHONY: $(BENCH_TARGETS)
 $(BENCH_TARGETS): bench-%:
 	@echo "Running benchmarks for $*..."
-	@go test -bench=. -benchmem -run=^$$ ./pkg/$* 2>/dev/null || echo "No benchmarks for $*"
+	@go test -bench=. -benchmem -run=^$$ ./pkg/$*
 
 # ==============================================================================
 # Specialized Benchmark Targets
@@ -244,14 +244,14 @@ GOSEC_FLAGS := -exclude-generated -severity medium -confidence medium \
 gosec:
 	@echo "Running security scan with gosec..."
 	@BIN=$$(command -v gosec || echo $$(go env GOPATH)/bin/gosec); \
-	test -x "$$BIN" || { echo "gosec not installed. Install with: go install github.com/securego/gosec/v2/cmd/gosec@latest"; exit 1; }; \
+	test -x "$$BIN" || { echo "gosec not installed. Install with: go install github.com/securego/gosec/v2/cmd/gosec@v2.30.0"; exit 1; }; \
 	"$$BIN" $(GOSEC_FLAGS) -fmt=text ./...
 
 vuln:
 	@echo ""
 	@echo "Checking for known vulnerabilities..."
 	@BIN=$$(command -v govulncheck || echo $$(go env GOPATH)/bin/govulncheck); \
-	test -x "$$BIN" || { echo "govulncheck not installed. Install with: go install golang.org/x/vuln/cmd/govulncheck@latest"; exit 1; }; \
+	test -x "$$BIN" || { echo "govulncheck not installed. Install with: go install golang.org/x/vuln/cmd/govulncheck@v1.10.0"; exit 1; }; \
 	"$$BIN" ./...
 
 # Module integrity against go.sum.
@@ -518,7 +518,7 @@ export GOWORK=off
 
 .PHONY: deps-latest
 
-# release-alpha: the handbook template, plus a guard rejecting a VERSION with a newline. Usage: make release-alpha VERSION=vX.Y.Z-alpha [AGENT_GIT=/path/agent-git.sh]; AGENT_GIT resolves from PATH with pure Make functions.
+# release-alpha: the handbook template, plus a guard rejecting a VERSION with a newline. Usage: make release-alpha VERSION=vX.Y.Z-alpha RELEASE_REMOTE=<remote> [AGENT_GIT=/path/agent-git.sh]; AGENT_GIT resolves from PATH with pure Make functions.
 ifeq ($(origin AGENT_GIT),undefined)
 AGENT_GIT := $(firstword $(wildcard $(addsuffix /agent-git.sh,$(subst :, ,$(value PATH)))))
 endif
