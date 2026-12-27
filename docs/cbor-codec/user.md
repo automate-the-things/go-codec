@@ -99,6 +99,30 @@ type Message struct {
 }
 ```
 
+## Values
+
+`T` can be a scalar, a slice, a map or a pointer, not only a struct. A nil pointer encodes as null, and so does a nil slice or map whose type has no encode method.
+
+Channels, functions, complex numbers and `uintptr` return a `*fxcbor.UnsupportedTypeError`, even when nil. So does a struct with an exported field of such a type, even with `omitempty`; tag the field `cbor:"-"`. Such a type is accepted if it has `MarshalCBOR` or `MarshalBinary`; by default it causes a panic if it has only `MarshalText`.
+
+| Method | Called by default |
+|--------|-------------------|
+| `MarshalCBOR`, `UnmarshalCBOR` | Yes; preferred over the binary methods |
+| `MarshalBinary`, `UnmarshalBinary` | Yes, as a byte string; `BinaryMarshaler` and `BinaryUnmarshaler` turn them off |
+| `MarshalText`, `UnmarshalText` | No; `TextMarshaler` and `TextUnmarshaler` turn them on. `big.Float` has only these and encodes as an empty map, without an error |
+
+These methods also apply to map keys, and pointer-receiver encode methods to non-pointer values. No method is called on a nil pointer. Decoding null into a non-pointer calls `UnmarshalCBOR` but not `UnmarshalBinary`.
+
+| Value | Behavior by default | Option |
+|-------|---------------------|--------|
+| Integer in `any` | `uint64`, or `int64` if negative; `big.Int` if it fits neither | `IntDec` |
+| Float in `any` | `float64`, also from a `float32` | |
+| Map or struct in `any` | `map[any]any` at every level, even inside a `map[string]any` | `DefaultMapType` |
+| `time.Time` | Encodes as whole Unix seconds; decodes in the local zone, or as an integer in `any`. The zero time encodes as null | `Time: fxcbor.TimeRFC3339Nano` keeps nanoseconds and the zone offset; with `TimeTag: fxcbor.EncTagRequired`, `any` holds a `time.Time` |
+| Integer too large for its destination | `*fxcbor.UnmarshalTypeError`; other fields are still decoded | |
+| Map key order | Varies between calls | `Sort`, or `CoreDetEncOptions` |
+| Invalid UTF-8 in a string | Encodes without an error; decoding returns an error | `UTF8` (decoding only) |
+
 ## Performance
 
 Sample figures; run `make bench-cbor` for your hardware.
