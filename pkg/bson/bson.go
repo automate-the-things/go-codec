@@ -22,8 +22,12 @@ func New[T any]() *Codec[T] {
 }
 
 // Encode serializes the given data to the writer using BSON.
-// T must encode to a document, so use a struct, a map or the driver's bson.D; a
-// bare scalar, any other slice or a nil pointer returns an error.
+// T must encode to a document, so use a struct, a map or the driver's bson.D or
+// bson.Raw; a bare scalar, any other slice or a nil pointer returns an error.
+//
+// It also returns an error if data holds a channel, a function, a complex number,
+// an unsigned integer above the int64 maximum, a map with bool, float or struct
+// keys, or a key with a null byte.
 func (c *Codec[T]) Encode(w io.Writer, data T) error {
 	bytes, err := bson.Marshal(data)
 	if err == nil {
@@ -45,7 +49,8 @@ func (c *Codec[T]) Decode(r io.Reader, data *T) error {
 }
 
 // Marshal serializes the given data to BSON bytes.
-// Like Encode, it needs a value that encodes to a document.
+// Like Encode, it needs a value that encodes to a document, and the same values are
+// errors.
 func (c *Codec[T]) Marshal(data T) ([]byte, error) {
 	return bson.Marshal(data)
 }
