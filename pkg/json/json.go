@@ -22,12 +22,19 @@ func New[T any]() *Codec[T] {
 }
 
 // Encode serializes the given data to the writer using JSON.
+// It writes a newline after the value, which Marshal does not.
 func (c *Codec[T]) Encode(w io.Writer, data T) error {
 	encoder := json.NewEncoder(w)
 	return encoder.Encode(data)
 }
 
 // Decode deserializes JSON data from the reader into the provided type.
+// It decodes one value and does not check what follows it. It returns io.EOF if
+// the reader is empty.
+//
+// Each call buffers input past its value and then drops it, so a second call on
+// the same reader can skip values, start inside one, or return io.EOF. Use one
+// reader per value, or a json.Decoder from encoding/json for a stream.
 func (c *Codec[T]) Decode(r io.Reader, data *T) error {
 	decoder := json.NewDecoder(r)
 	return decoder.Decode(data)
@@ -39,6 +46,8 @@ func (c *Codec[T]) Marshal(data T) ([]byte, error) {
 }
 
 // Unmarshal deserializes JSON bytes into the provided type.
+// It returns an error if data is empty or if anything but white space follows
+// the value.
 func (c *Codec[T]) Unmarshal(data []byte, v *T) error {
 	return json.Unmarshal(data, v)
 }
