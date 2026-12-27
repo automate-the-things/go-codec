@@ -1,6 +1,7 @@
 package main
 
 import (
+	"errors"
 	"fmt"
 	"io"
 )
@@ -17,6 +18,35 @@ func bumpable(f finding) bool {
 // bumpModule runs `go get path@latest` for each bumpable require in dir,
 // then `go mod tidy`, and prints each move. A replace that would move is
 // printed as a hand edit, since go get does not rewrite a replace.
+// moduleFindings is the assessment of one module directory.
+type moduleFindings struct {
+	dir      string
+	findings []finding
+}
+
+// bumpAll moves every bumpable finding of every module. One failed lookup
+// in any module stops the bump before the first edit: a partial update
+// must not pass for a whole one.
+func bumpAll(edit moduleEditor, modules []moduleFindings, stdout io.Writer) error {
+	var lookups []error
+	for _, m := range modules {
+		for _, f := range m.findings {
+			if f.Lookup != nil {
+				lookups = append(lookups, fmt.Errorf("%s:%d: %w", f.Dep.File, f.Dep.Line, f.Lookup))
+			}
+		}
+	}
+	if len(lookups) > 0 {
+		return errors.Join(lookups...)
+	}
+	for _, m := range modules {
+		if err := bumpModule(edit, m.dir, m.findings, stdout); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 func bumpModule(edit moduleEditor, dir string, findings []finding, stdout io.Writer) error {
 	moved := 0
 	for _, f := range findings {

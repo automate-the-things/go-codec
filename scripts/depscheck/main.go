@@ -21,9 +21,11 @@
 // the lags as one bump PR. -vuln also runs govulncheck at module
 // level and fails any version it reports vulnerable of a module go.mod
 // requires, touched or not; a finding on the standard library, the
-// toolchain or a module with no require line is reported, not failed. -bump moves every failing lag to latest with `go get`, runs
-// `go mod tidy`, prints what moved and exits 0; the caller then re-runs
-// the check.
+// toolchain or a module with no require line is reported, not failed.
+// -bump moves every failing lag to latest with `go get`, runs `go mod tidy`,
+// prints what moved and exits 0; the caller then re-runs the check. When the
+// latest version of any dependency cannot be looked up, -bump edits nothing
+// and exits 2.
 //
 // Exit status: 0 pass, 1 an undocumented lag, 2 a lookup, git or
 // govulncheck failure (GOPROXY=off among them: an offline check never
@@ -120,6 +122,7 @@ func runWith(args []string, tools toolset, now time.Time, stdout, stderr io.Writ
 	}
 	var findings []finding
 	var vulns []vulnFinding
+	var bumps []moduleFindings
 	for _, dir := range flags.Args() {
 		found, err := checkModule(tools.src, dir, *firstParty, now)
 		if err != nil {
@@ -131,9 +134,7 @@ func runWith(args []string, tools toolset, now time.Time, stdout, stderr io.Writ
 			}
 		}
 		if *bump {
-			if err := bumpModule(tools.edit, dir, found, stdout); err != nil {
-				return fail(err)
-			}
+			bumps = append(bumps, moduleFindings{dir: dir, findings: found})
 			continue
 		}
 		if *lag == lagReport {
@@ -153,6 +154,9 @@ func runWith(args []string, tools toolset, now time.Time, stdout, stderr io.Writ
 		}
 	}
 	if *bump {
+		if err := bumpAll(tools.edit, bumps, stdout); err != nil {
+			return fail(err)
+		}
 		if _, err := fmt.Fprintf(stdout, "deps-bump: done; re-run deps-check to verify (%s)\n", version); err != nil {
 			return exitOutput
 		}

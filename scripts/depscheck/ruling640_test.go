@@ -394,6 +394,25 @@ func TestBump(t *testing.T) {
 		assert.Equal(t, exitLookup, code)
 		assert.Contains(t, stderr, "tidy refused")
 	})
+	t.Run("one failed lookup among good ones edits nothing", func(t *testing.T) {
+		edit := &fakeEditor{}
+		// The first module has lags to move; the second has a failed lookup.
+		code, stdout, stderr := runTools(t, toolset{edit: edit}, "-bump", "testdata/fail", "testdata/mixed")
+		assert.Equal(t, exitLookup, code)
+		assert.Empty(t, edit.gets)
+		assert.Equal(t, 0, edit.tidy)
+		assert.Empty(t, stdout)
+		assert.Contains(t, stderr, "cannot look up the latest version of example.com/unreachable: 502 Bad Gateway")
+	})
+	t.Run("one failed lookup in the module with the lag edits nothing", func(t *testing.T) {
+		edit := &fakeEditor{}
+		code, stdout, stderr := runTools(t, toolset{edit: edit}, "-bump", "testdata/mixed")
+		assert.Equal(t, exitLookup, code)
+		assert.Empty(t, edit.gets)
+		assert.Equal(t, 0, edit.tidy)
+		assert.NotContains(t, stdout, "deps-bump: done")
+		assert.Contains(t, stderr, "testdata/mixed/go.mod:7:")
+	})
 	t.Run("a lookup failure stops the bump", func(t *testing.T) {
 		code, _, _ := runTools(t, toolset{src: fixtureSource{goproxy: "off"}}, "-bump", "testdata/fail")
 		assert.Equal(t, exitLookup, code)
