@@ -1,6 +1,6 @@
 # go-codec documentation
 
-> **Status: REFERENCE** · Last verified: 2026-12-23
+> **Status: REFERENCE** · Last verified: 2026-12-27
 > Index of the guides in this directory. The code is authoritative.
 
 - [Specification](SPEC.md): every feature, its requirements and its status
