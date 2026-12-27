@@ -23,12 +23,17 @@ func New[T any]() *Codec[T] {
 }
 
 // Encode serializes the given data to the writer using TOML.
+// A TOML document is a table, so T must be a struct or a map: a bare scalar or a
+// slice of scalars produces invalid TOML without an error.
 func (c *Codec[T]) Encode(w io.Writer, data T) error {
 	encoder := toml.NewEncoder(w)
 	return encoder.Encode(data)
 }
 
 // Decode deserializes TOML data from the reader into the provided type.
+// It reads until EOF and decodes the whole input as one document. Empty input is
+// not an error and leaves data unchanged, so a second call on the same reader
+// returns nil without decoding anything.
 func (c *Codec[T]) Decode(r io.Reader, data *T) error {
 	decoder := toml.NewDecoder(r)
 	_, err := decoder.Decode(data)
@@ -36,6 +41,7 @@ func (c *Codec[T]) Decode(r io.Reader, data *T) error {
 }
 
 // Marshal serializes the given data to TOML bytes.
+// Like Encode, it needs a struct or a map.
 func (c *Codec[T]) Marshal(data T) ([]byte, error) {
 	var buf bytes.Buffer
 	encoder := toml.NewEncoder(&buf)
@@ -46,6 +52,7 @@ func (c *Codec[T]) Marshal(data T) ([]byte, error) {
 }
 
 // Unmarshal deserializes TOML bytes into the provided type.
+// Empty input is not an error and leaves v unchanged.
 func (c *Codec[T]) Unmarshal(data []byte, v *T) error {
 	return toml.Unmarshal(data, v)
 }

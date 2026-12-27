@@ -88,6 +88,12 @@ func (c *Codec[T]) Encode(w io.Writer, data T) error {
 }
 
 // Decode deserializes CBOR data from the reader into the provided type.
+// It decodes one data item and does not check what follows it. It returns io.EOF
+// if the reader is empty.
+//
+// Each call buffers input past its item and then drops it, so a second call on
+// the same reader can skip items, start inside one, or return io.EOF. Use one
+// reader per item, or a Decoder from fxamacker/cbor for a stream.
 func (c *Codec[T]) Decode(r io.Reader, data *T) error {
 	if c.dm != nil {
 		return c.dm.NewDecoder(r).Decode(data)
@@ -104,6 +110,8 @@ func (c *Codec[T]) Marshal(data T) ([]byte, error) {
 }
 
 // Unmarshal deserializes CBOR bytes into the provided type.
+// It returns an error if bytes follow the first data item, and io.EOF if data is
+// empty.
 func (c *Codec[T]) Unmarshal(data []byte, v *T) error {
 	if c.dm != nil {
 		return c.dm.Unmarshal(data, v)

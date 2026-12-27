@@ -29,6 +29,7 @@ func New[T ProtoMessage]() *Codec[T] {
 }
 
 // Encode serializes the given data to the writer using Protocol Buffers.
+// A nil message writes nothing and is not an error.
 func (c *Codec[T]) Encode(w io.Writer, data T) error {
 	bytes, err := proto.Marshal(data)
 	if err == nil {
@@ -38,6 +39,13 @@ func (c *Codec[T]) Encode(w io.Writer, data T) error {
 }
 
 // Decode deserializes Protocol Buffers data from the reader into the provided type.
+// The message that data points to must not be nil, or Decode panics; it is cleared
+// first.
+//
+// It reads until EOF and decodes the whole input as one message, so messages
+// written one after another are merged without an error. Empty input is a valid
+// empty message, so a second call on the same reader clears the message and
+// returns nil.
 func (c *Codec[T]) Decode(r io.Reader, data *T) error {
 	bytes, err := io.ReadAll(r)
 	if err != nil {
@@ -47,11 +55,14 @@ func (c *Codec[T]) Decode(r io.Reader, data *T) error {
 }
 
 // Marshal serializes the given data to Protocol Buffers bytes.
+// A nil message returns no bytes and no error.
 func (c *Codec[T]) Marshal(data T) ([]byte, error) {
 	return proto.Marshal(data)
 }
 
 // Unmarshal deserializes Protocol Buffers bytes into the provided type.
+// The message that v points to must not be nil, or Unmarshal panics; it is cleared
+// first. Empty input is a valid empty message.
 func (c *Codec[T]) Unmarshal(data []byte, v *T) error {
 	return proto.Unmarshal(data, *v)
 }

@@ -22,6 +22,7 @@ var (
 )
 
 // GetBytesBuffer returns an empty bytes.Buffer from the pool.
+// Return it with PutBytesBuffer when done.
 func GetBytesBuffer() *bytes.Buffer {
 	buf := bytesBufferPool.Get().(*bytes.Buffer)
 	buf.Reset()
@@ -29,7 +30,8 @@ func GetBytesBuffer() *bytes.Buffer {
 }
 
 // PutBytesBuffer resets buf and returns it to the pool. It ignores a nil buffer
-// and a buffer whose capacity exceeds Size64K.
+// and a buffer whose capacity exceeds Size64K. Do not use buf, or a slice from
+// its Bytes method, after the call: another caller may get the same buffer.
 func PutBytesBuffer(buf *bytes.Buffer) {
 	if buf == nil {
 		return
