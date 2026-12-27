@@ -1,6 +1,6 @@
 # Codec registry
 
-> **Status: NORMATIVE** · Last verified: 2026-12-26
+> **Status: NORMATIVE** · Last verified: 2026-12-27
 > Usage of the codec registry in the root package `codec` (`supported.go`). A difference between this guide and the code is a defect.
 
 A format package registers its type in `init()`, so a type is registered when
@@ -15,6 +15,10 @@ package registers nothing.
 
 All three are safe for concurrent use. `RegisterCodec` records only the name:
 it does not make [`factory.New`](../codec-factory/user.md) able to build a custom type.
+
+These functions return no error. `factory.New` returns
+[`codec.ErrCodecNotSupported`](../codec-factory/user.md#unsupported-types) for a
+type that is not registered and for a registered custom type.
 
 ```go
 import (
