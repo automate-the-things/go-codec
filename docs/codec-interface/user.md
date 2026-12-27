@@ -39,6 +39,23 @@ cause a panic instead:
   two fields; all four [YAML](../yaml-codec/user.md#notes) methods panic
 - encoding a nil value in [TOML](../toml-codec/user.md#usage) when `T` is an
   interface type such as `any`
+- encoding a nil pointer whose marshal method has a value receiver, as in a nil
+  `*time.Time`, where the codec calls that method:
+  - [TOML](../toml-codec/user.md#values) and [BSON](../bson-codec/user.md#values)
+    (`MarshalBSON`): `T` itself is the nil pointer
+  - [YAML](../yaml-codec/user.md#values): an interface value inside `T`, such as
+    an `any` field, holds it
+  - [JSON](../json-codec/user.md#values), BSON and
+    [MessagePack](../msgpack-codec/user.md#values): an interface value inside `T`
+    holds it, and the interface type has the marshal method, as
+    `json.Marshaler` does
+- encoding a `uintptr` in [MessagePack](../msgpack-codec/user.md#values), unless
+  its type has a marshal method
+- encoding, in [CBOR](../cbor-codec/user.md#values) with default options, a type
+  that has `MarshalText` but not `MarshalCBOR` or `MarshalBinary`, if it is a
+  channel, function, complex or `uintptr` type, or a slice or map of these
+- a nil `io.Reader`, or a nil `io.Writer` when there is output to write, in
+  every format
 
 Related guides:
 
@@ -86,6 +103,20 @@ Protocol Buffers keeps them in the message as unknown fields. A CBOR codec from
 [`cbor.NewWithOptions`](../cbor-codec/user.md#decode-strictness) returns an
 error for them if `DecOptions.ExtraReturnErrors` includes
 `ExtraDecErrorUnknownField`.
+
+### Values a format cannot carry
+
+| Format | Channel or function | Integer too large for the destination | Invalid UTF-8 in a string |
+|--------|---------------------|---------------------------------------|---------------------------|
+| [JSON](../json-codec/user.md#values) | Error | Error | Each bad byte becomes U+FFFD, without an error |
+| [YAML](../yaml-codec/user.md#values) | Panic | Error, but some integers outside the 64-bit range give a wrong value in a 64-bit field | Written as `!!binary` and restored; raw bad bytes in the input are an error |
+| [TOML](../toml-codec/user.md#values) | Error | Error, but a negative integer wraps in a `uint64` or 64-bit `uint` | Encodes without an error; decoding returns an error |
+| [MessagePack](../msgpack-codec/user.md#values) | Error | Wraps, without an error | Kept, without an error |
+| [BSON](../bson-codec/user.md#values) | Error | Error; encoding a `uint64` above `math.MaxInt64` is an error too | Kept, without an error |
+| [CBOR](../cbor-codec/user.md#values) | Error | Error | Encodes without an error; decoding returns an error |
+| [Protocol Buffers](../protobuf-codec/user.md#values) | Not possible in a message | Keeps the low 32 bits in an `int32` or `uint32`, without an error | proto3: error in both directions; proto2: kept |
+
+The table shows the default options, and types without a marshal method.
 
 ## Codec types
 
