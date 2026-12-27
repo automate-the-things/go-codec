@@ -1,6 +1,7 @@
 package codec
 
 import (
+	"slices"
 	"strings"
 	"testing"
 )
@@ -26,6 +27,23 @@ func TestRegisterCodec(t *testing.T) {
 	}
 	if !found {
 		t.Errorf("Expected test codec to appear in SupportedCodecs()")
+	}
+}
+
+func TestSupportedCodecs_Sorted(t *testing.T) {
+	registered := []Type{"sort_f", "sort_b", "sort_h", "sort_d", "sort_a", "sort_g", "sort_c", "sort_e"}
+	for _, c := range registered {
+		RegisterCodec(c)
+	}
+
+	supported := SupportedCodecs()
+	for _, c := range registered {
+		if !slices.Contains(supported, c) {
+			t.Errorf("SupportedCodecs() = %v, want it to contain %q", supported, c)
+		}
+	}
+	if !slices.IsSorted(supported) {
+		t.Errorf("SupportedCodecs() = %v, want sorted order", supported)
 	}
 }
 
@@ -68,6 +86,20 @@ func TestErrCodecNotSupported(t *testing.T) {
 
 	if !strings.HasPrefix(msg, "codec: ") {
 		t.Errorf("Error message should start with %q, got: %s", "codec: ", msg)
+	}
+
+	if want := `codec: "json" is not supported in this build`; !strings.HasPrefix(msg, want) {
+		t.Errorf("Error message should start with %q, got: %s", want, msg)
+	}
+
+	// The rest must hold for an unregistered type and for a registered custom type.
+	for _, want := range []string{
+		"a built-in format needs its package under github.com/jeremyhahn/go-codec/pkg imported",
+		"pkg/factory creates only the built-in formats",
+	} {
+		if !strings.Contains(msg, want) {
+			t.Errorf("Error message should contain %q, got: %s", want, msg)
+		}
 	}
 
 	// Should contain the codec type

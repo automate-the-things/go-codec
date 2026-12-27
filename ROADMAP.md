@@ -1,6 +1,6 @@
 # go-codec roadmap
 
-> **Status: REFERENCE** · Last verified: 2026-12-23
+> **Status: REFERENCE** · Last verified: 2026-12-27
 > Orders the features in [docs/SPEC.md](docs/SPEC.md). Changes are proposed by docs-only PR.
 
 ## Mission
@@ -33,7 +33,7 @@ Gives every consuming project consistent encoding with no in-house dependencies.
 
 ## Now
 
-- **release-readiness** — the repository is ready for public release — [#27](../../issues/27) — in review
+- **release-readiness** — the repository is ready for public release — [#27](../../issues/27) — in progress
 
 ## Next
 

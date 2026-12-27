@@ -3,6 +3,7 @@ package factory
 import (
 	"bytes"
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/jeremyhahn/go-codec"
@@ -164,6 +165,15 @@ func TestNew_Unsupported(t *testing.T) {
 	if !bytes.Contains([]byte(err.Error()), []byte(expectedMsg)) {
 		t.Errorf("Expected error containing %q, got %q", expectedMsg, err.Error())
 	}
+
+	// Callers match the error by type
+	var unsupported codec.ErrCodecNotSupported
+	if !errors.As(err, &unsupported) {
+		t.Fatalf("error = %v (%T), want codec.ErrCodecNotSupported", err, err)
+	}
+	if unsupported.CodecType != "unsupported" {
+		t.Errorf("CodecType = %q, want %q", unsupported.CodecType, "unsupported")
+	}
 }
 
 func TestNewProtoBuf(t *testing.T) {
@@ -252,5 +262,8 @@ func TestNew_RegisteredButUnhandledCodec(t *testing.T) {
 	}
 	if unsupported.CodecType != customCodec {
 		t.Errorf("CodecType = %q, want %q", unsupported.CodecType, customCodec)
+	}
+	if want := "pkg/factory creates only the built-in formats"; !strings.Contains(err.Error(), want) {
+		t.Errorf("New(%q) error = %q, want it to contain %q", customCodec, err, want)
 	}
 }

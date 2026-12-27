@@ -48,14 +48,16 @@ func IsSupported(t Type) bool {
 	return supportedCodecs[t]
 }
 
-// ErrCodecNotSupported is returned when attempting to use a codec that is not
-// registered: its package is not imported, or the type is unknown.
+// ErrCodecNotSupported is returned in two cases: the type is not registered,
+// because its package is not imported or the name is unknown, or the type is a
+// registered custom type, which pkg/factory cannot create.
 type ErrCodecNotSupported struct {
 	// CodecType is the rejected type.
 	CodecType Type
 }
 
-// Error returns a message that names the rejected type and the package to import.
+// Error returns a message that names the rejected type and says which types can
+// be created.
 func (e ErrCodecNotSupported) Error() string {
-	return fmt.Sprintf("codec: %q is not supported in this build; import its package (e.g., github.com/jeremyhahn/go-codec/pkg/%s) to register it", e.CodecType, e.CodecType)
+	return fmt.Sprintf("codec: %q is not supported in this build; a built-in format needs its package under github.com/jeremyhahn/go-codec/pkg imported, and pkg/factory creates only the built-in formats", e.CodecType)
 }

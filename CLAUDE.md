@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-> **Status: NORMATIVE** · Scope: go-codec · Last verified: 2026-12-23
+> **Status: NORMATIVE** · Scope: go-codec · Last verified: 2026-12-27
 > Rules for contributors. Conflicts with this file are defects.
 > `CLAUDE.md` and `AGENTS.md` are identical below the title. Edit both together.
 

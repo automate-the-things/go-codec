@@ -1,6 +1,6 @@
 # Core API
 
-> **Status: NORMATIVE** · Last verified: 2026-12-26
+> **Status: NORMATIVE** · Last verified: 2026-12-27
 > Description of the interfaces in the root package `codec` and the behavior all codecs share. A difference between this guide and the code is a defect.
 
 ## Interfaces
@@ -28,10 +28,17 @@ implements `codec.Codec[T]`. Codecs hold no mutable state, so one codec can be
 shared between goroutines.
 
 Codec methods return errors from the underlying format library unwrapped.
-`cbor.NewWithOptions` wraps them in a `*cbor.OptionsError`. A nil
-[Protocol Buffers](../protobuf-codec/user.md#usage) destination and a
-[YAML](../yaml-codec/user.md#notes) value of an unsupported type cause a panic
-instead.
+`cbor.NewWithOptions` wraps them in a `*cbor.OptionsError`. These mistakes
+cause a panic instead:
+
+- a nil [Protocol Buffers](../protobuf-codec/user.md#usage) destination message
+- a nil `*T` destination in YAML or Protocol Buffers; the other formats return
+  an error
+- encoding a [YAML](../yaml-codec/user.md#notes) value of an unsupported type
+- an invalid `yaml` struct tag, such as an unknown option or one name used by
+  two fields; all four [YAML](../yaml-codec/user.md#notes) methods panic
+- encoding a nil value in [TOML](../toml-codec/user.md#usage) when `T` is an
+  interface type such as `any`
 
 Related guides:
 
@@ -46,7 +53,7 @@ next call. Give each value its own reader.
 
 | Format | `Decode` reads |
 |--------|----------------|
-| BSON, TOML, Protocol Buffers | Until EOF, then decodes the whole input |
+| BSON, TOML, Protocol Buffers | Until EOF, then decodes the whole input. Exception: if `T` is `bson.Raw` or implements `bson.Unmarshaler`, [BSON](../bson-codec/user.md#usage) drops the bytes after the first document without an error |
 | JSON, YAML, CBOR | One value, but may buffer bytes past it; those bytes are lost |
 | MessagePack | One value; may buffer past it unless the reader is also an `io.ByteScanner` (`*bytes.Buffer`, `*bytes.Reader`, `*bufio.Reader`) |
 
@@ -75,7 +82,10 @@ elements of a reused slice can keep old field values.
 ### Unknown fields
 
 Input fields that a struct `T` does not have are ignored without an error.
-Protocol Buffers keeps them in the message as unknown fields.
+Protocol Buffers keeps them in the message as unknown fields. A CBOR codec from
+[`cbor.NewWithOptions`](../cbor-codec/user.md#decode-strictness) returns an
+error for them if `DecOptions.ExtraReturnErrors` includes
+`ExtraDecErrorUnknownField`.
 
 ## Codec types
 
@@ -95,7 +105,7 @@ Protocol Buffers keeps them in the message as unknown fields.
 
 | Symptom | Cause | Fix |
 |---------|-------|-----|
-| `codec: "..." is not supported in this build` | No imported package registers that type, the name is unknown, or `factory.New` got a custom type | Import the format package or `pkg/factory`; check the name against [codec types](#codec-types) |
+| `codec: "..." is not supported in this build` | No imported package registers that type, the name is unknown, or `factory.New` got a custom type | Import the format package or `pkg/factory`; check the name against [codec types](#codec-types); create a custom type's codec directly, not with `factory.New` |
 | The second `Decode` on one reader fails or skips a value | The first call read past its value ([stream behavior](#stream-behavior)) | Give each value its own reader, or use the format library's decoder |
 | A decoded value has data from an earlier one | The destination was reused ([reused destinations](#reused-destinations)) | Decode into a new variable |
 | A field stays empty and no error is returned | The input name does not match the field's tag for that format ([unknown fields](#unknown-fields)) | Tag the field for every format you decode |

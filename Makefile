@@ -126,47 +126,39 @@ bench-all: bench
 .PHONY: $(BENCH_TARGETS)
 $(BENCH_TARGETS): bench-%:
 	@echo "Running benchmarks for $*..."
-	@go test -bench=. -benchmem -run=^$$ ./pkg/$* 2>/dev/null || echo "No benchmarks for $*"
+	@go test -bench=. -benchmem -run=^$$ ./pkg/$*
 
 # ==============================================================================
 # Specialized Benchmark Targets
 # ==============================================================================
 
+# $(call bench-each,<pattern>,<commands>) runs the commands for each $$pkg that has a benchmark matching the pattern.
+# It stops at the first package that does not build; the commands exit 1 when a benchmark fails.
+define bench-each
+@for pkg in $(PACKAGES); do \
+	list=$$(go test -list '$(1)' ./pkg/$$pkg 2>&1) || { printf '%s\n' "$$list"; exit 1; }; \
+	case "$$list" in *Benchmark*) ;; *) continue ;; esac; \
+	$(2); \
+done
+endef
+
 # Run comparison benchmarks (Standard vs Optimized)
 .PHONY: bench-comparison
 bench-comparison:
 	@echo "Running comparison benchmarks..."
-	@for pkg in $(PACKAGES); do \
-		if go test -list 'BenchmarkComparison' ./pkg/$$pkg 2>/dev/null | grep -q Benchmark; then \
-			echo ""; \
-			echo "=== $$pkg Comparison ==="; \
-			go test -bench=BenchmarkComparison -benchmem -run=^$$ ./pkg/$$pkg; \
-		fi \
-	done
+	$(call bench-each,BenchmarkComparison,echo ""; echo "=== $$pkg Comparison ==="; go test -bench='BenchmarkComparison' -benchmem -run=^$$ ./pkg/$$pkg || exit 1)
 
 # Run optimized API benchmarks
 .PHONY: bench-optimized
 bench-optimized:
 	@echo "Running optimized API benchmarks..."
-	@for pkg in $(PACKAGES); do \
-		if go test -list 'BenchmarkOptimized' ./pkg/$$pkg 2>/dev/null | grep -q Benchmark; then \
-			echo ""; \
-			echo "=== $$pkg Optimized ==="; \
-			go test -bench=BenchmarkOptimized -benchmem -run=^$$ ./pkg/$$pkg; \
-		fi \
-	done
+	$(call bench-each,BenchmarkOptimized,echo ""; echo "=== $$pkg Optimized ==="; go test -bench='BenchmarkOptimized' -benchmem -run=^$$ ./pkg/$$pkg || exit 1)
 
 # Run baseline (standard API) benchmarks
 .PHONY: bench-baseline
 bench-baseline:
 	@echo "Running baseline API benchmarks..."
-	@for pkg in $(PACKAGES); do \
-		if go test -list 'BenchmarkCodec_' ./pkg/$$pkg 2>/dev/null | grep -q Benchmark; then \
-			echo ""; \
-			echo "=== $$pkg Baseline ==="; \
-			go test -bench='^BenchmarkCodec_' -benchmem -run=^$$ ./pkg/$$pkg; \
-		fi \
-	done
+	$(call bench-each,BenchmarkCodec_,echo ""; echo "=== $$pkg Baseline ==="; go test -bench='^BenchmarkCodec_' -benchmem -run=^$$ ./pkg/$$pkg || exit 1)
 
 # Run benchmarks with CPU profiling (specify PKG=json)
 .PHONY: bench-cpu
@@ -196,12 +188,9 @@ bench-mem:
 .PHONY: bench-quick
 bench-quick:
 	@echo "Quick benchmark comparison (Marshal only)..."
-	@for pkg in $(PACKAGES); do \
-		if go test -list 'Marshal' ./pkg/$$pkg 2>/dev/null | grep -q Benchmark; then \
-			echo "=== $$pkg ==="; \
-			go test -bench='Marshal$$' -benchmem -run=^$$ ./pkg/$$pkg 2>/dev/null | grep -E "(Benchmark|ns/op)" || true; \
-		fi \
-	done
+	$(call bench-each,Marshal,echo "=== $$pkg ==="; \
+		out=$$(go test -bench='Marshal$$' -benchmem -run=^$$ ./pkg/$$pkg 2>&1) || { printf '%s\n' "$$out"; exit 1; }; \
+		printf '%s\n' "$$out" | grep -E "(Benchmark|ns/op)" || true)
 
 # ==============================================================================
 # Code Generation Targets
@@ -261,14 +250,14 @@ GOSEC_FLAGS := -exclude-generated -severity medium -confidence medium \
 gosec:
 	@echo "Running security scan with gosec..."
 	@BIN=$$(command -v gosec || echo $$(go env GOPATH)/bin/gosec); \
-	test -x "$$BIN" || { echo "gosec not installed. Install with: go install github.com/securego/gosec/v2/cmd/gosec@latest"; exit 1; }; \
+	test -x "$$BIN" || { echo "gosec not installed. Install with: go install github.com/securego/gosec/v2/cmd/gosec@v2.30.0"; exit 1; }; \
 	"$$BIN" $(GOSEC_FLAGS) -fmt=text ./...
 
 vuln:
 	@echo ""
 	@echo "Checking for known vulnerabilities..."
 	@BIN=$$(command -v govulncheck || echo $$(go env GOPATH)/bin/govulncheck); \
-	test -x "$$BIN" || { echo "govulncheck not installed. Install with: go install golang.org/x/vuln/cmd/govulncheck@latest"; exit 1; }; \
+	test -x "$$BIN" || { echo "govulncheck not installed. Install with: go install golang.org/x/vuln/cmd/govulncheck@v1.10.0"; exit 1; }; \
 	"$$BIN" ./...
 
 # Module integrity against go.sum.
@@ -613,7 +602,7 @@ deps-bump:
 
 .PHONY: deps-latest
 
-# release-alpha: the handbook template, plus a guard rejecting a VERSION with a newline. Usage: make release-alpha VERSION=vX.Y.Z-alpha [AGENT_GIT=/path/agent-git.sh]; AGENT_GIT resolves from PATH with pure Make functions.
+# release-alpha: the handbook template, plus a guard rejecting a VERSION with a newline. Usage: make release-alpha VERSION=vX.Y.Z-alpha RELEASE_REMOTE=<remote> [AGENT_GIT=/path/agent-git.sh]; AGENT_GIT resolves from PATH with pure Make functions.
 ifeq ($(origin AGENT_GIT),undefined)
 AGENT_GIT := $(firstword $(wildcard $(addsuffix /agent-git.sh,$(subst :, ,$(value PATH)))))
 endif

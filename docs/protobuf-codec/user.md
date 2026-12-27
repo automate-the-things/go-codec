@@ -1,6 +1,6 @@
 # Protocol Buffers Codec
 
-> **Status: NORMATIVE** · Last verified: 2026-12-26
+> **Status: NORMATIVE** · Last verified: 2026-12-27
 > Usage of the Protocol Buffers codec in `pkg/protobuf/`. A difference between this guide and the code is a defect.
 
 Protocol Buffers (protobuf) is Google's binary serialization format.

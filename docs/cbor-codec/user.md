@@ -1,6 +1,6 @@
 # CBOR Codec
 
-> **Status: NORMATIVE** · Last verified: 2026-12-26
+> **Status: NORMATIVE** · Last verified: 2026-12-27
 > Usage of the CBOR codec in `pkg/cbor/`. A difference between this guide and the code is a defect.
 
 CBOR (Concise Binary Object Representation, RFC 8949) is a compact binary data
