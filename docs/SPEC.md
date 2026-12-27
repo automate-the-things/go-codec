@@ -1,6 +1,6 @@
 # go-codec specification
 
-> **Status: NORMATIVE** · Scope: go-codec · Last verified: 2026-12-26
+> **Status: NORMATIVE** · Scope: go-codec · Last verified: 2026-12-27
 > Conflicts with this document are defects. Fix them here first.
 
 ## Purpose
