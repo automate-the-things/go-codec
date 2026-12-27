@@ -7,19 +7,21 @@ import (
 	"github.com/vmihailenco/msgpack/v5"
 )
 
-// OptimizedCodec implements zero-allocation MessagePack encoding/decoding
+// OptimizedCodec implements the codec.OptimizedCodec interface for MessagePack. Its
+// buffer methods can reduce allocations but do not remove them.
 type OptimizedCodec[T any] struct {
 	*Codec[T]
 }
 
-// NewPool creates a new optimized MessagePack codec with buffer pooling
+// NewPool creates a new optimized MessagePack codec that encodes through pooled buffers.
 func NewPool[T any]() *OptimizedCodec[T] {
 	return &OptimizedCodec[T]{
 		Codec: New[T](),
 	}
 }
 
-// MarshalTo marshals data into the provided buffer
+// MarshalTo marshals data into buf and returns the used portion. If buf is too
+// small, it returns a newly allocated slice.
 func (c *OptimizedCodec[T]) MarshalTo(buf []byte, data T) ([]byte, error) {
 	// Use a bytes.Buffer from pool for marshaling
 	byteBuf := pool.GetBytesBuffer()
@@ -45,7 +47,7 @@ func (c *OptimizedCodec[T]) MarshalTo(buf []byte, data T) ([]byte, error) {
 	return result, nil
 }
 
-// AppendMarshal appends marshaled data to the provided buffer
+// AppendMarshal appends the marshaled data to buf and returns the extended buffer.
 func (c *OptimizedCodec[T]) AppendMarshal(buf []byte, data T) ([]byte, error) {
 	// Use a bytes.Buffer from pool for marshaling
 	byteBuf := pool.GetBytesBuffer()
@@ -60,7 +62,7 @@ func (c *OptimizedCodec[T]) AppendMarshal(buf []byte, data T) ([]byte, error) {
 	return append(buf, byteBuf.Bytes()...), nil
 }
 
-// UnmarshalFrom unmarshals data with optional scratch buffer
+// UnmarshalFrom unmarshals data into v. The scratch buffer is ignored; pass nil.
 func (c *OptimizedCodec[T]) UnmarshalFrom(data []byte, v *T, scratch []byte) error {
 	// Use bytes.Reader from the data directly to avoid allocation
 	reader := bytes.NewReader(data)

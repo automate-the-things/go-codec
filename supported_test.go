@@ -1,6 +1,7 @@
 package codec
 
 import (
+	"strings"
 	"testing"
 )
 
@@ -63,6 +64,10 @@ func TestErrCodecNotSupported(t *testing.T) {
 
 	if msg == "" {
 		t.Error("Expected non-empty error message")
+	}
+
+	if !strings.HasPrefix(msg, "codec: ") {
+		t.Errorf("Error message should start with %q, got: %s", "codec: ", msg)
 	}
 
 	// Should contain the codec type

@@ -14,8 +14,8 @@ func NewProtoBuf[T protobuf.ProtoMessage]() (codec.Codec[T], error)
 | Call | Result |
 |------|--------|
 | `New` with a type that is not registered | `codec.ErrCodecNotSupported` |
-| `New(codec.ProtoBuf)` | An untyped error; use `NewProtoBuf` |
-| `New` with a custom type added by `RegisterCodec` | An untyped error |
+| `New(codec.ProtoBuf)` | `factory.ErrUseNewProtoBuf`; use `NewProtoBuf` |
+| `New` with a custom type added by `RegisterCodec` | `codec.ErrCodecNotSupported` |
 | `NewProtoBuf` | The error is always `nil` |
 
 `codec.IsSupported(codec.ProtoBuf)` is true, although `New` rejects that type.
@@ -36,13 +36,17 @@ time:
 ## Unsupported types
 
 `codec.ErrCodecNotSupported` is a struct returned by value, with the rejected
-type in `CodecType`:
+type in `CodecType`. Match it with `errors.As`, and match
+`factory.ErrUseNewProtoBuf` with `errors.Is`:
 
 ```go
 c, err := factory.New[User](codec.Type(name))
 var unsupported codec.ErrCodecNotSupported
 if errors.As(err, &unsupported) {
     return fmt.Errorf("unknown format %q", unsupported.CodecType)
+}
+if errors.Is(err, factory.ErrUseNewProtoBuf) {
+    return errors.New("protobuf needs a generated message type")
 }
 if err != nil {
     return err
