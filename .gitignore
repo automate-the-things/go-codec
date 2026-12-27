@@ -27,5 +27,6 @@ examples/protobuf/protobuf
 # OS
 .DS_Store
 Thumbs.db
-ci.log
+*.log
+.serena/
 go.work.sum

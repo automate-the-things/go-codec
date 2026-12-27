@@ -7,8 +7,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- ci: gosec v2.30.0, which loads Go 1.27 export data
-
 ## [1.5.0-alpha] - 2026-10-09
 
 ### Changed — untagged builds now work: the import is the opt-in (#11)
@@ -66,7 +64,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `cbor.New[T]()` keeps fxamacker's default options, so existing behavior
   is unchanged.
 
-### Changed — docs index, status banners and doc corrections (#33)
+### Changed — docs index, status banners and doc corrections (#34)
 
 - Added `docs/README.md`, an index of the seven per-format codec guides.
 - Every `docs/*.md` now carries a REFERENCE status banner and a
