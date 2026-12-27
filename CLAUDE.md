@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-> **Status: NORMATIVE** · Scope: go-codec · Last verified: 2026-12-23
+> **Status: NORMATIVE** · Scope: go-codec · Last verified: 2026-12-27
 > Rules for contributors. Conflicts with this file are defects.
 > `CLAUDE.md` and `AGENTS.md` are identical below the title. Edit both together.
 
@@ -23,7 +23,7 @@ go-codec is a Go library that encodes and decodes JSON, YAML, TOML, MessagePack,
 | `make build` | Builds every package and the examples |
 | `make test` | Runs the tests of each package under `pkg/` with the race detector; `make test-json` runs one package |
 | `go test ./...` | Also covers the root package and `internal/releasetest`, which `make test` skips |
-| `make integration-test` | Runs the `pkg/` tests with `-tags=integration`. No test uses that tag today, and the target exits 0 even when tests fail, so do not rely on it |
+| `make integration-test` | Runs the `pkg/` tests with `-tags=integration`. No test uses that tag today, so it runs the same tests as `make test` |
 | `make coverage` | Prints the total coverage of each package under `pkg/`; no threshold |
 | `make test-coverage` | Runs `make test`, then fails if combined coverage is below 95% |
 | `make fmt-check vet` | Fails on unformatted code, then runs `go vet` |

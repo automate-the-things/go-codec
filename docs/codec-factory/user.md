@@ -1,6 +1,6 @@
 # Codec factory
 
-> **Status: NORMATIVE** · Last verified: 2026-12-26
+> **Status: NORMATIVE** · Last verified: 2026-12-27
 > Usage of `pkg/factory/`. A difference between this guide and the code is a defect.
 
 Package `factory` (`github.com/jeremyhahn/go-codec/pkg/factory`) builds a codec
