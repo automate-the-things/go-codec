@@ -44,6 +44,13 @@ func TestReaperImageTagTime(t *testing.T) {
 			recent.In(time.FixedZone("-03", -3*60*60)).Format(layout), false, "created or tagged within",
 		},
 		{"no tag time", "", false, "its tag time could not be read"},
+		{"only a fraction", ".123", false, "its tag time does not parse: .123"},
+		{"a word date accepts", "now", false, "its tag time does not parse: now"},
+		{
+			"just retagged, RFC 3339",
+			recent.In(time.FixedZone("", -3*60*60)).Format(time.RFC3339Nano), false, "created or tagged within",
+		},
+		{"tagged long ago, RFC 3339", old.Format(time.RFC3339Nano), true, "reap  image cx-it:abc"},
 	}
 	for _, tc := range cases {
 		t.Run(tc.name, func(t *testing.T) {

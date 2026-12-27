@@ -241,8 +241,11 @@ for ref in $refs; do
     continue
   fi
   t=$(date -d "$created" +%s 2>/dev/null) || continue
-  # Go prints the tag time as "2026-10-21 00:35:47.26 +0000 UTC"; date -d
-  # takes it without the fraction and the zone name. A never-tagged image
+  # Docker prints the tag time as "2026-10-21 00:35:47.26 +0000 UTC" or as
+  # RFC 3339, "2026-10-21T00:35:47.26Z"; the fraction and the zone name are
+  # optional, and date -d gets the time without them. Any other format keeps
+  # the image, because date -d also accepts text that is no tag time ("now",
+  # "12", an empty string). A never-tagged image
   # reports the zero time, "0001-01-01 00:00:00 +0000 UTC", and is aged from
   # its creation alone.
   # v6: the inspect's own exit status decides. Behind a pipe its failure was
@@ -257,8 +260,12 @@ for ref in $refs; do
     '0001-01-01 00:00:00 '* | 0001-01-01T00:00:00Z) ;;
     *)
       tag_text=$tagged
-      tagged=$(printf '%s\n' "$tagged" | sed -E 's/\.[0-9]+//; s/^([^ ]+ [^ ]+ [^ ]+) .*$/\1/')
-      if ! tagged=$(date -d "$tagged" +%s 2>/dev/null); then
+      day='[0-9]{4}-[0-9]{2}-[0-9]{2}' clock='[0-9]{2}:[0-9]{2}:[0-9]{2}(\.[0-9]+)?'
+      go_time="^$day $clock [+-][0-9]{4}( [A-Za-z0-9+-]+)?\$"
+      rfc3339="^${day}T$clock(Z|[+-][0-9]{2}:[0-9]{2})\$"
+      if ! { [[ $tagged =~ $go_time || $tagged =~ $rfc3339 ]] &&
+        tagged=$(printf '%s\n' "$tagged" | sed -E 's/(:[0-9]{2})\.[0-9]+/\1/; s/^([^ ]+ [^ ]+ [^ ]+) .*$/\1/') &&
+        tagged=$(date -d "$tagged" +%s 2>/dev/null); }; then
         echo "keep  image $ref (its tag time does not parse: $tag_text)"
         continue
       fi
