@@ -80,6 +80,9 @@ func NewWithOptions[T any](dec cbor.DecOptions, enc cbor.EncOptions) (*Codec[T],
 }
 
 // Encode serializes the given data to the writer using CBOR.
+// It returns an error if data holds a channel, a function or a complex number.
+// Invalid UTF-8 in a string is written without an error, but Unmarshal rejects it
+// by default.
 func (c *Codec[T]) Encode(w io.Writer, data T) error {
 	if c.em != nil {
 		return c.em.NewEncoder(w).Encode(data)
@@ -91,7 +94,7 @@ func (c *Codec[T]) Encode(w io.Writer, data T) error {
 // It decodes one data item and does not check what follows it. It returns io.EOF
 // if the reader is empty.
 //
-// Each call buffers input past its item and then drops it, so a second call on
+// Each call can buffer input past its item and then drops it, so a second call on
 // the same reader can skip items, start inside one, or return io.EOF. Use one
 // reader per item, or a Decoder from fxamacker/cbor for a stream.
 func (c *Codec[T]) Decode(r io.Reader, data *T) error {
@@ -102,6 +105,9 @@ func (c *Codec[T]) Decode(r io.Reader, data *T) error {
 }
 
 // Marshal serializes the given data to CBOR bytes.
+// It returns an error if data holds a channel, a function or a complex number.
+// Invalid UTF-8 in a string is written without an error, but Unmarshal rejects it
+// by default.
 func (c *Codec[T]) Marshal(data T) ([]byte, error) {
 	if c.em != nil {
 		return c.em.Marshal(data)

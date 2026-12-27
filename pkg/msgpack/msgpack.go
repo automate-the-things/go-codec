@@ -22,6 +22,7 @@ func New[T any]() *Codec[T] {
 }
 
 // Encode serializes the given data to the writer using MessagePack.
+// It returns an error if data holds a channel, a function or a complex number.
 func (c *Codec[T]) Encode(w io.Writer, data T) error {
 	encoder := msgpack.NewEncoder(w)
 	return encoder.Encode(data)
@@ -31,15 +32,16 @@ func (c *Codec[T]) Encode(w io.Writer, data T) error {
 // It decodes one value and does not check what follows it. It returns io.EOF if
 // the reader is empty, and can also return io.EOF for truncated input.
 //
-// A second call on the same reader decodes the next value only if the reader is
-// also an io.ByteScanner, such as *bytes.Buffer or *bufio.Reader. With any other
-// reader, each call buffers input past its value and then drops it.
+// If the reader is also an io.ByteScanner, such as *bytes.Buffer or *bufio.Reader,
+// Decode does not read past the value, so a second call decodes the next one. With
+// any other reader, a call can read ahead, and those bytes are lost.
 func (c *Codec[T]) Decode(r io.Reader, data *T) error {
 	decoder := msgpack.NewDecoder(r)
 	return decoder.Decode(data)
 }
 
 // Marshal serializes the given data to MessagePack bytes.
+// It returns an error if data holds a channel, a function or a complex number.
 func (c *Codec[T]) Marshal(data T) ([]byte, error) {
 	return msgpack.Marshal(data)
 }
