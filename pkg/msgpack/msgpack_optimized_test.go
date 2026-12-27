@@ -1,8 +1,15 @@
 package msgpack
 
 import (
+	"errors"
+	"io"
 	"testing"
+
+	codec "github.com/jeremyhahn/go-codec"
 )
+
+// NewPool must return a codec.OptimizedCodec[T].
+var _ codec.OptimizedCodec[TestStruct] = NewPool[TestStruct]()
 
 func TestOptimizedCodec_MarshalTo(t *testing.T) {
 	codec := NewPool[TestStruct]()
@@ -71,6 +78,15 @@ func TestOptimizedCodec_AppendMarshal(t *testing.T) {
 	if string(result[:6]) != "prefix" {
 		t.Errorf("expected prefix to be preserved, got %s", string(result[:6]))
 	}
+
+	// Verify the bytes after the prefix decode to the value
+	var decoded TestStruct
+	if err := codec.Unmarshal(result[len(buf):], &decoded); err != nil {
+		t.Fatalf("Unmarshal of the appended bytes failed: %v", err)
+	}
+	if decoded != data {
+		t.Errorf("decoded value = %+v, want %+v", decoded, data)
+	}
 }
 
 func TestOptimizedCodec_UnmarshalFrom(t *testing.T) {
@@ -111,6 +127,59 @@ func TestOptimizedCodec_InvalidData(t *testing.T) {
 	if err == nil {
 		t.Fatal("expected error for invalid MessagePack, got nil")
 	}
+}
+
+func TestOptimizedCodec_UnmarshalFrom_MatchesUnmarshal(t *testing.T) {
+	c := NewPool[TestStruct]()
+	want := TestStruct{Name: "Jane Doe", Age: 25, Email: "jane@example.com"}
+	encoded, err := c.Marshal(want)
+	if err != nil {
+		t.Fatalf("Marshal failed: %v", err)
+	}
+
+	// decode checks that both methods give the same value and the same error.
+	decode := func(t *testing.T, data []byte) (TestStruct, error) {
+		t.Helper()
+		var got, gotFrom TestStruct
+		err := c.Unmarshal(data, &got)
+		errFrom := c.UnmarshalFrom(data, &gotFrom, nil)
+		if (err == nil) != (errFrom == nil) || (err != nil && err.Error() != errFrom.Error()) {
+			t.Errorf("Unmarshal error = %v, UnmarshalFrom error = %v", err, errFrom)
+		}
+		if got != gotFrom {
+			t.Errorf("Unmarshal value = %+v, UnmarshalFrom value = %+v", got, gotFrom)
+		}
+		return gotFrom, errFrom
+	}
+
+	t.Run("empty", func(t *testing.T) {
+		for _, data := range [][]byte{nil, {}} {
+			if _, err := decode(t, data); !errors.Is(err, io.EOF) {
+				t.Errorf("error = %v, want io.EOF", err)
+			}
+		}
+	})
+
+	t.Run("truncated", func(t *testing.T) {
+		for n := 1; n < len(encoded); n++ {
+			if _, err := decode(t, encoded[:n]); err == nil {
+				t.Errorf("first %d of %d bytes: expected an error, got nil", n, len(encoded))
+			}
+		}
+	})
+
+	t.Run("trailing bytes", func(t *testing.T) {
+		for _, tail := range [][]byte{{0x00}, {0xc1}, encoded} {
+			data := append(append([]byte{}, encoded...), tail...)
+			got, err := decode(t, data)
+			if err != nil {
+				t.Errorf("tail %x: error = %v, want nil", tail, err)
+			}
+			if got != want {
+				t.Errorf("tail %x: value = %+v, want %+v", tail, got, want)
+			}
+		}
+	})
 }
 
 func TestOptimizedCodec_BufferReuse(t *testing.T) {

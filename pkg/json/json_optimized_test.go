@@ -2,7 +2,12 @@ package json
 
 import (
 	"testing"
+
+	codec "github.com/jeremyhahn/go-codec"
 )
+
+// NewPool must return a codec.OptimizedCodec[T].
+var _ codec.OptimizedCodec[TestStruct] = NewPool[TestStruct]()
 
 func TestOptimizedCodec_MarshalTo(t *testing.T) {
 	codec := NewPool[TestStruct]()
@@ -70,6 +75,15 @@ func TestOptimizedCodec_AppendMarshal(t *testing.T) {
 	// Verify prefix is still there
 	if string(result[:7]) != "prefix:" {
 		t.Errorf("expected prefix to be preserved, got %s", string(result[:7]))
+	}
+
+	// Verify the bytes after the prefix decode to the value
+	var decoded TestStruct
+	if err := codec.Unmarshal(result[len(buf):], &decoded); err != nil {
+		t.Fatalf("Unmarshal of the appended bytes failed: %v", err)
+	}
+	if decoded != data {
+		t.Errorf("decoded value = %+v, want %+v", decoded, data)
 	}
 }
 

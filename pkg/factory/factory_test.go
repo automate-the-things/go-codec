@@ -165,6 +165,15 @@ func TestNew_Unsupported(t *testing.T) {
 	if !bytes.Contains([]byte(err.Error()), []byte(expectedMsg)) {
 		t.Errorf("Expected error containing %q, got %q", expectedMsg, err.Error())
 	}
+
+	// Callers match the error by type
+	var unsupported codec.ErrCodecNotSupported
+	if !errors.As(err, &unsupported) {
+		t.Fatalf("error = %v (%T), want codec.ErrCodecNotSupported", err, err)
+	}
+	if unsupported.CodecType != "unsupported" {
+		t.Errorf("CodecType = %q, want %q", unsupported.CodecType, "unsupported")
+	}
 }
 
 func TestNewProtoBuf(t *testing.T) {
