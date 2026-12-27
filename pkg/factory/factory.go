@@ -7,7 +7,7 @@
 package factory
 
 import (
-	"fmt"
+	"errors"
 
 	"github.com/jeremyhahn/go-codec"
 	bsoncodec "github.com/jeremyhahn/go-codec/pkg/bson"
@@ -19,14 +19,18 @@ import (
 	yamlcodec "github.com/jeremyhahn/go-codec/pkg/yaml"
 )
 
+// ErrUseNewProtoBuf is returned by New for codec.ProtoBuf, whose codec needs a
+// type that implements proto.Message.
+var ErrUseNewProtoBuf = errors.New("factory: use NewProtoBuf for Protocol Buffers")
+
 // New creates a new codec of the specified type.
-// Returns an error if the codec type is not registered.
 //
-// Note: For Protocol Buffers, use NewProtoBuf instead as it requires
-// types that implement proto.Message.
+// It returns codec.ErrCodecNotSupported if the type is not registered, or if it
+// is registered but is not one of the formats this package builds. It returns
+// ErrUseNewProtoBuf for codec.ProtoBuf; call NewProtoBuf instead.
 //
-// Use codec.IsSupported() to check if a codec is available before calling this.
-// Use codec.SupportedCodecs() to get a list of all available codecs.
+// codec.IsSupported reports whether a type is registered, and
+// codec.SupportedCodecs lists the registered types.
 func New[T any](codecType codec.Type) (codec.Codec[T], error) {
 	// Reject types no codec package registered (unknown types).
 	if !codec.IsSupported(codecType) {
@@ -47,9 +51,9 @@ func New[T any](codecType codec.Type) (codec.Codec[T], error) {
 	case codec.CBOR:
 		return cborcodec.New[T](), nil
 	case codec.ProtoBuf:
-		return nil, fmt.Errorf("use NewProtoBuf for Protocol Buffers (requires proto.Message)")
+		return nil, ErrUseNewProtoBuf
 	default:
-		return nil, fmt.Errorf("unsupported codec type: %s", codecType)
+		return nil, codec.ErrCodecNotSupported{CodecType: codecType}
 	}
 }
 
