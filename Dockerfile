@@ -6,14 +6,14 @@ RUN apk upgrade --no-cache && \
     apk add --no-cache protobuf protobuf-dev make curl git build-base
 
 # Install Go protobuf plugin
-RUN go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
+RUN go install google.golang.org/protobuf/cmd/protoc-gen-go@v1.36.11
 
-# golangci-lint pinned at v2.12.2, installed with go install; the curl|sh installer fails under busybox sh.
-RUN go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.12.2
+# golangci-lint pinned at v2.14.0, installed with go install; the curl|sh installer fails under busybox sh.
+RUN go install github.com/golangci/golangci-lint/v2/cmd/golangci-lint@v2.14.0
 
 # Install security tools
-RUN go install github.com/securego/gosec/v2/cmd/gosec@latest && \
-    go install golang.org/x/vuln/cmd/govulncheck@latest
+RUN go install github.com/securego/gosec/v2/cmd/gosec@v2.30.0 && \
+    go install golang.org/x/vuln/cmd/govulncheck@v1.10.0
 
 # Set working directory
 WORKDIR /app
