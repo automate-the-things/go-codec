@@ -44,6 +44,30 @@ type User struct {
 }
 ```
 
+## Values
+
+`T` can be a scalar, slice, map, struct or pointer. A nil pointer, slice (also `[]byte`) or map encodes as `null`. Decoding `null` sets a pointer, slice or map to nil and leaves a number or a plain struct [unchanged](../codec-interface/user.md#reused-destinations).
+
+A channel, function or complex number without a marshal method returns a `*json.UnsupportedTypeError`, even if it is nil or zero and tagged `omitempty`. Tag such a field `json:"-"`, or `omitzero` if it is always zero. A nil pointer to such a type encodes as `null`.
+
+**Custom methods.** The codec calls `MarshalJSON`, or else `MarshalText`, on a value or a non-nil pointer. Exceptions:
+
+- A nil pointer encodes as `null` without a call. But in a struct field of type `json.Marshaler`, the method is called, and one with a value receiver panics.
+- A method with a pointer receiver is skipped without an error on a non-pointer `T`, map value or field of a struct passed by value: a `big.Int` there becomes `{}`. Use a pointer.
+- On map keys only the text methods are used. `MarshalText` is not called on a key of a string kind, but `UnmarshalText` is, so such a key can come back changed. A nil pointer key with `MarshalText` becomes `""`.
+- `UnmarshalText` accepts only a JSON string. For `null` in a non-pointer, `UnmarshalJSON` is called and `UnmarshalText` is not.
+
+| Value | Result |
+|-------|--------|
+| Integer or float in `any` | `float64`. Integers above 2^53 can lose precision without an error; decode into an `int64` or `json.Number` |
+| `[]byte` or `time.Time` in `any` | `string`: base64, or RFC 3339 |
+| Struct or map; slice in `any` | `map[string]any`; `[]any` |
+| `time.Time` | Keeps nanoseconds and the offset in whole minutes, not the zone name; compare with `Equal`. Seconds in the offset are dropped, which changes the instant. A year outside 0 to 9999 is an error |
+| Number that does not fit an integer field, also `1.0` | `*json.UnmarshalTypeError`; that field is unchanged, other fields are still decoded |
+| NaN or an infinity | `*json.UnsupportedValueError` |
+| Invalid UTF-8 in a string | Each bad byte becomes U+FFFD, without an error, in both directions |
+| `<`, `>` and `&` in a string, key or `MarshalJSON` output | Written as `\u003c`, `\u003e` and `\u0026`; decoding restores them |
+
 ## Buffer Reuse
 
 `json.NewPool[T]()` returns a `*json.OptimizedCodec[T]`: the standard codec
