@@ -15,9 +15,6 @@ func bumpable(f finding) bool {
 		d.Reason == "" && d.Path == d.Module && f.Latest != forkLatest
 }
 
-// bumpModule runs `go get path@latest` for each bumpable require in dir,
-// then `go mod tidy`, and prints each move. A replace that would move is
-// printed as a hand edit, since go get does not rewrite a replace.
 // moduleFindings is the assessment of one module directory.
 type moduleFindings struct {
 	dir      string
@@ -47,6 +44,9 @@ func bumpAll(edit moduleEditor, modules []moduleFindings, stdout io.Writer) erro
 	return nil
 }
 
+// bumpModule runs `go get path@latest` for each bumpable require in dir,
+// then `go mod tidy`, and prints each move. A replace that would move is
+// printed as a hand edit, since go get does not rewrite a replace.
 func bumpModule(edit moduleEditor, dir string, findings []finding, stdout io.Writer) error {
 	moved := 0
 	for _, f := range findings {
