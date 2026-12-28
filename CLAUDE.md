@@ -1,6 +1,6 @@
 # CLAUDE.md
 
-> **Status: NORMATIVE** · Scope: go-codec · Last verified: 2026-12-27
+> **Status: NORMATIVE** · Scope: go-codec · Last verified: 2026-12-28
 > Rules for contributors. Conflicts with this file are defects.
 > `CLAUDE.md` and `AGENTS.md` are identical below the title. Edit both together.
 
@@ -40,7 +40,7 @@ go-codec is a Go library that encodes and decodes JSON, YAML, TOML, MessagePack,
 - A new format needs a `Type` constant, a package under `pkg/`, an import and a `case` in `pkg/factory`, its name in the package lists in `.github/workflows/ci.yml`, and a guide in `docs/`.
 - Put tests beside the code in `_test.go` files, and benchmarks in `_bench_test.go` files.
 - Keep combined coverage of `pkg/` at 95% or higher. CI enforces it.
-- CI also builds and tests with `GODEBUG=fips140=only`. The code must pass in that mode.
+- CI also builds and tests with `GODEBUG=fips140=only` on the pinned Go Cryptographic Module v1.26.0 (`GOFIPS140=v1.26.0`), and also tests on `GOFIPS140=latest`. The code must pass on both.
 - Do not edit `.pb.go` files by hand. Change the `.proto` file, regenerate, and commit both.
 - Describe a change that affects callers in `changelog.d/<feature>.md`, where `<feature>` is the feature's name in `docs/SPEC.md`, for example `changelog.d/json-codec.md`. The release recipe moves these files into `CHANGELOG.md`; do not edit that file.
 - Put a changelog entry under a heading such as `### Fixed`, in the form `- **json-codec**: <outcome for a caller>. ([#N](../../issues/N))`, in at most two sentences. A breaking change goes under `### Changed`, starts with `**BREAKING** json-codec:` and links the migration note in the `## Upgrading` section of `docs/README.md`; the first breaking change adds that section.
