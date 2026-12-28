@@ -80,6 +80,16 @@ func NewWithOptions[T any](dec cbor.DecOptions, enc cbor.EncOptions) (*Codec[T],
 }
 
 // Encode serializes the given data to the writer using CBOR.
+// It returns an error if it has to encode a channel, a function or a complex number,
+// or a slice, array, map or pointer of one, even if that is nil or empty.
+// Fields that it skips, such as those that are unexported or tagged `cbor:"-"`, are
+// left out without an error, but omitempty does not skip a nil channel or function.
+// A type with a MarshalCBOR or MarshalBinary method encodes as that method decides.
+// A channel, function or complex type whose only marshal method is MarshalText
+// panics, unless the options given to NewWithOptions enable TextMarshaler.
+//
+// Invalid UTF-8 in a string is written without an error, but Unmarshal rejects it
+// by default.
 func (c *Codec[T]) Encode(w io.Writer, data T) error {
 	if c.em != nil {
 		return c.em.NewEncoder(w).Encode(data)
@@ -88,6 +98,12 @@ func (c *Codec[T]) Encode(w io.Writer, data T) error {
 }
 
 // Decode deserializes CBOR data from the reader into the provided type.
+// It decodes one data item and does not check what follows it. It returns io.EOF
+// if the reader is empty.
+//
+// Each call can buffer input past its item and then drops it, so a second call on
+// the same reader can skip items, start inside one, or return io.EOF. Use one
+// reader per item, or a Decoder from fxamacker/cbor for a stream.
 func (c *Codec[T]) Decode(r io.Reader, data *T) error {
 	if c.dm != nil {
 		return c.dm.NewDecoder(r).Decode(data)
@@ -96,6 +112,16 @@ func (c *Codec[T]) Decode(r io.Reader, data *T) error {
 }
 
 // Marshal serializes the given data to CBOR bytes.
+// It returns an error if it has to encode a channel, a function or a complex number,
+// or a slice, array, map or pointer of one, even if that is nil or empty.
+// Fields that it skips, such as those that are unexported or tagged `cbor:"-"`, are
+// left out without an error, but omitempty does not skip a nil channel or function.
+// A type with a MarshalCBOR or MarshalBinary method encodes as that method decides.
+// A channel, function or complex type whose only marshal method is MarshalText
+// panics, unless the options given to NewWithOptions enable TextMarshaler.
+//
+// Invalid UTF-8 in a string is written without an error, but Unmarshal rejects it
+// by default.
 func (c *Codec[T]) Marshal(data T) ([]byte, error) {
 	if c.em != nil {
 		return c.em.Marshal(data)
@@ -104,6 +130,8 @@ func (c *Codec[T]) Marshal(data T) ([]byte, error) {
 }
 
 // Unmarshal deserializes CBOR bytes into the provided type.
+// It returns an error if bytes follow the first data item, and io.EOF if data is
+// empty.
 func (c *Codec[T]) Unmarshal(data []byte, v *T) error {
 	if c.dm != nil {
 		return c.dm.Unmarshal(data, v)

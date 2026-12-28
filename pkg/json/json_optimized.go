@@ -31,7 +31,8 @@ func encodeTo[T any](byteBuf *bytes.Buffer, data T) ([]byte, error) {
 }
 
 // MarshalTo marshals data into buf and returns the used portion. If buf is too
-// small, it returns a newly allocated slice.
+// small, it returns a newly allocated slice. It overwrites buf from the start, up
+// to its capacity. On error it returns nil.
 func (c *OptimizedCodec[T]) MarshalTo(buf []byte, data T) ([]byte, error) {
 	// Use a bytes.Buffer from pool for marshaling
 	byteBuf := pool.GetBytesBuffer()
@@ -56,6 +57,7 @@ func (c *OptimizedCodec[T]) MarshalTo(buf []byte, data T) ([]byte, error) {
 }
 
 // AppendMarshal appends the marshaled data to buf and returns the extended buffer.
+// It adds no separator between values. On error it returns buf unchanged.
 func (c *OptimizedCodec[T]) AppendMarshal(buf []byte, data T) ([]byte, error) {
 	// Use a bytes.Buffer from pool for marshaling
 	byteBuf := pool.GetBytesBuffer()
