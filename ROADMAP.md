@@ -33,6 +33,7 @@ Gives every consuming project consistent encoding with no in-house dependencies.
 
 ## Now
 
+- **fips** — the FIPS check runs on the module every project uses — [#81](../../issues/81) — open
 - **release-readiness** — the repository is ready for public release — [#27](../../issues/27) — open
 
 ## Next
