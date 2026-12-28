@@ -8,8 +8,7 @@
 *.swp
 *.swo
 
-# Generated files (will be regenerated in container)
-*.pb.go
+# Generated test and profile files (the committed *.pb.go stay in the context)
 coverage-*.out
 cpu-*.prof
 mem-*.prof
