@@ -50,11 +50,17 @@ jobs:
   # consumes another's artefacts. ci-gate below needs them all and fails closed.
   # Job 1: Unit Tests with Coverage Enforcement
   fips:
-    name: FIPS
+    name: FIPS (${{ matrix.gofips140 }})
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        # v1.26.0 is the pinned Go Cryptographic Module. latest is the module in
+        # the Go toolchain's own source; it runs too, to show a coming change early.
+        gofips140: [v1.26.0, latest]
     env:
-      GOFIPS140: latest
+      GOFIPS140: ${{ matrix.gofips140 }}
       GODEBUG: fips140=only
     steps:
       - uses: actions/checkout@v6
